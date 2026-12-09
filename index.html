@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://defoxmwsvnnuuxiznphe.supabase.co wss://defoxmwsvnnuuxiznphe.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ايجنت الأسهم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+/* VOICE: هادئ ودقيق مثل شاشة تداول احترافية
+   IDEA: لوح إشارات: كل سهم بطاقة فيها درجة كبيرة وقرار واضح
+   PICTURE: مقياس الدرجة + خط تاريخ الدرجات لكل سهم
+   COLOUR/TYPE: كحلي عميق، أبيض، أزرق سماوي، ووردي للتنبيه؛ IBM Plex Sans Arabic
+   LAYOUT: عمود واحد على الجوال، شبكة بطاقتين على الشاشات الأكبر */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#ffffff,#0d2440);--ink:light-dark(#0a2540,#eef5ff);--mut:light-dark(#5b6b80,#93a8c3);--line:light-dark(#dfe6ef,#1d3a5c);--sky:#2f9be0;--buy:#1f9d6b;--sell:#e0456f;--wait:#8a99ad;--warn:#d98a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,input{font:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
+.hidden{display:none!important}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:#0a2540;color:#fff;border-color:#0a2540}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:44px;width:100%;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{max-width:420px;margin:12vh auto 0;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+#login h1{font-size:28px;margin:0 0 4px}
+#login p{color:var(--mut);margin:0 0 18px}
+#login label{display:block;margin:12px 0 6px;font-weight:500}
+#login .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#msg{margin-top:14px;font-size:14px;color:var(--mut)}
+</style>
+<section id="login" class="hidden">
+  <h1>ايجنت الأسهم</h1>
+  <p>سجّل دخولك لرؤية الإشارات.</p>
+  <form id="lf">
+    <label for="em">الإيميل</label>
+    <input id="em" type="email" autocomplete="email" required dir="ltr">
+    <label for="pw">كلمة المرور</label>
+    <input id="pw" type="password" autocomplete="current-password" minlength="10" required dir="ltr">
+    <div class="row">
+      <button class="btn pri" type="submit">دخول</button>
+      <button class="btn" type="button" id="su">إنشاء حساب (أول مرة فقط)</button>
+    </div>
+  </form>
+  <div id="msg" role="status"></div>
+</section>
+
+<style>
+header.top{background:#0a2540;color:#eef5ff}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header.top h1{font-size:22px;margin:0}
+.mk{display:flex;gap:8px;align-items:center;font-size:14px;color:#b9cde6}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--wait)}
+.dot.on{background:#38d39f}
+.risk{background:#0d2f52;color:#eef5ff}
+.risk .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.rnum{font-size:44px;font-weight:700;line-height:1}
+.rnum small{display:block;font-size:13px;font-weight:400;color:#93a8c3;margin-top:6px}
+.notes{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+</style>
+<div id="app" class="hidden">
+<header class="top"><div class="wrap">
+  <h1>ايجنت الأسهم</h1>
+  <div class="mk"><span class="dot" id="mdot"></span><span id="mtxt">…</span><button class="btn" id="out" style="min-height:36px;background:transparent;color:#eef5ff;border-color:#2b4f78">خروج</button></div>
+</div></header>
+<section class="risk"><div class="wrap">
+  <div class="rnum" id="risk">–<small>حالة السوق العالمي</small></div>
+  <div class="notes" id="notes"></div>
+</div></section>
+
+<style>
+h2{font-size:20px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sym{font-size:22px;font-weight:700;direction:ltr}
+.nm{color:var(--mut);font-size:14px}
+.px{font-size:15px;direction:ltr;white-space:nowrap}
+.dec{display:flex;align-items:center;gap:14px;margin:12px 0}
+.score{font-size:46px;font-weight:700;line-height:1;width:76px;text-align:center}
+.badge{display:inline-block;padding:6px 14px;border-radius:999px;color:#fff;font-weight:700}
+.b-buy{background:var(--buy)}.b-sell{background:var(--sell)}.b-wait{background:var(--wait)}
+.meter{height:8px;border-radius:99px;background:linear-gradient(to left,var(--buy),#c9d3df 50%,var(--sell));position:relative;margin:6px 0 4px}
+.meter i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink)}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;text-align:center}
+.lv div{background:var(--bg);border-radius:10px;padding:8px 4px;font-size:13px;color:var(--mut)}
+.lv b{display:block;color:var(--ink);font-size:16px;direction:ltr;white-space:nowrap}
+ul.rs{margin:8px 0 0;padding-inline-start:18px;font-size:14px}
+ul.rs li{margin:2px 0}
+.spark{width:100%;height:46px;display:block;margin-top:8px}
+.sh{font-size:13px;margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--bg)}
+.news{font-size:13px;color:var(--mut);margin-top:8px;direction:ltr;text-align:left}
+.ts{font-size:12px;color:var(--mut);margin-top:8px}
+</style>
+<main class="wrap">
+  <h2>الإشارات</h2>
+  <div class="grid" id="cards"><div class="card">جاري التحميل…</div></div>
+
+<style>
+.sug{display:flex;flex-wrap:wrap;gap:8px}
+.sg{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.sg b{direction:ltr}
+.sg small{color:var(--mut)}
+.sg button{min-height:36px;padding:0 12px}
+.wl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wl form{display:flex;gap:8px;flex:1 1 260px}
+.wl input{text-transform:uppercase}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);direction:ltr}
+.tag button{min-height:30px;min-width:30px;padding:0;border-radius:50%}
+.foot{font-size:13px;color:var(--mut);margin:28px 0 12px;line-height:1.7}
+</style>
+  <h2>اقتراحات متوافقة مع الشريعة</h2>
+  <p class="nm" style="margin-top:-6px">من أكثر الأسهم تداولاً اليوم، بعد الفحص الشرعي التقريبي (AAOIFI). تأكد من Musaffa أو Zoya قبل الشراء.</p>
+  <div class="sug" id="sug"></div>
+
+  <h2>قائمة المتابعة</h2>
+  <div class="wl">
+    <div id="wl" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <form id="af"><input id="as" maxlength="6" placeholder="رمز سهم مثل AAPL" dir="ltr" autocomplete="off"><button class="btn pri">إضافة</button></form>
+  </div>
+  <div id="wmsg" class="nm" role="status" style="margin-top:6px"></div>
+
+  <p class="foot" id="run"></p>
+  <p class="foot">هذه إشارات فنية آلية للتجربة، وليست نصيحة استثمارية. البيانات من بورصة IEX (جزء من حجم السوق). «خروج» تعني بيع سهم تملكه فقط، بدون بيع على المكشوف. القرار النهائي لك.</p>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const URL_ = "https://defoxmwsvnnuuxiznphe.supabase.co";
+const KEY_ = "sb_publishable_dUYQIZNOnWJ4XgVmRX7r9g_FNvIGa-Z";
+const sb = supabase.createClient(URL_, KEY_);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const num = (v, d=2) => v == null ? "–" : Number(v).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:d});
+const ACT = {buy:["شراء","b-buy"], sell:["خروج","b-sell"], wait:["انتظار","b-wait"]};
+const SH = {compliant:"✅ متوافق مع الشريعة", non_compliant:"⛔ غير متوافق", review:"⚠️ يحتاج تأكد", unknown:"❔ غير مفحوص"};
+let timer = null;
+
+function msg(t){ $("msg").textContent = t; }
+
+async function boot(){
+  const { data:{ session } } = await sb.auth.getSession();
+  show(!!session);
+  sb.auth.onAuthStateChange((_e, s) => show(!!s));
+}
+function show(on){
+  $("login").classList.toggle("hidden", on);
+  $("app").classList.toggle("hidden", !on);
+  clearInterval(timer);
+  if (on) { load(); timer = setInterval(load, 60000); }
+}
+
+$("lf").addEventListener("submit", async e => {
+  e.preventDefault(); msg("جاري الدخول…");
+  const { error } = await sb.auth.signInWithPassword({ email:$("em").value.trim(), password:$("pw").value });
+  msg(error ? "تعذّر الدخول: تأكد من الإيميل وكلمة المرور، ومن تفعيل الحساب من رسالة الإيميل." : "");
+});
+$("su").addEventListener("click", async () => {
+  const email = $("em").value.trim(), password = $("pw").value;
+  if (!email || password.length < 10) { msg("اكتب الإيميل وكلمة مرور لا تقل عن 10 أحرف."); return; }
+  msg("جاري الإنشاء…");
+  const { error } = await sb.auth.signUp({ email, password, options:{ emailRedirectTo: location.origin } });
+  msg(error ? "تعذّر الإنشاء: " + error.message : "وصلتك رسالة على الإيميل. اضغط رابط التفعيل، ثم ارجع هنا وسجّل الدخول.");
+});
+$("out").addEventListener("click", () => sb.auth.signOut());
+
+function spark(vals){
+  if (vals.length < 2) return "";
+  const W = 300, H = 46, n = vals.length;
+  const pts = vals.map((v,i) => `${(W - i*(W/(n-1))).toFixed(1)},${(H - 4 - v/100*(H-8)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="تاريخ الدرجة">
+    <line x1="0" x2="${W}" y1="${H-4-0.65*(H-8)}" y2="${H-4-0.65*(H-8)}" stroke="var(--buy)" stroke-dasharray="3 4" opacity=".6"/>
+    <line x1="0" x2="${W}" y1="${H-4-0.35*(H-8)}" y2="${H-4-0.35*(H-8)}" stroke="var(--sell)" stroke-dasharray="3 4" opacity=".6"/>
+    <polyline points="${pts}" fill="none" stroke="var(--sky)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+async function load(){
+  const [wl, sg, ctx, run] = await Promise.all([
+    sb.from("watchlist").select("symbol,name_ar,asset_type,active").order("created_at"),
+    sb.from("signals").select("symbol,created_at,price,score,action,entry,stop,target,reasons,indicators").order("id",{ascending:false}).limit(400),
+    sb.from("market_context").select("created_at,risk_score,details").order("id",{ascending:false}).limit(1),
+    sb.from("run_log").select("created_at,ok,message").order("id",{ascending:false}).limit(1)
+  ]);
+  if (wl.error || sg.error) { $("cards").innerHTML = `<div class="card">لا توجد صلاحية لعرض البيانات لهذا الحساب.</div>`; return; }
+
+  const c = ctx.data?.[0];
+  if (c) {
+    const open = !!c.details?.market_open;
+    $("mdot").classList.toggle("on", open);
+    $("mtxt").textContent = open ? "السوق الأمريكي مفتوح" : "السوق الأمريكي مسكّر";
+    $("risk").innerHTML = `${esc(c.risk_score)}<small>حالة السوق العالمي من 100</small>`;
+    $("notes").innerHTML = (c.details?.notes ?? []).map(n => `<span class="chip">${esc(n)}</span>`).join("");
+    const list = c.details?.suggestions ?? [];
+    $("sug").innerHTML = list.length ? list.map(s => `<div class="sg"><b>${esc(s.symbol)}</b><small>${esc(s.industry ?? "")}</small><button class="btn" data-add="${esc(s.symbol)}">متابعة</button></div>`).join("") : `<span class="nm">لا توجد اقتراحات متوافقة الآن.</span>`;
+  }
+
+  const bySym = {};
+  for (const s of sg.data) (bySym[s.symbol] ??= []).push(s);
+  const active = wl.data.filter(w => w.active);
+  $("cards").innerHTML = active.map(w => {
+    const h = bySym[w.symbol] ?? [], s = h[0];
+    if (!s) return `<div class="card"><div class="ch"><span class="sym">${esc(w.symbol)}</span></div><p class="nm">بانتظار أول تحليل (خلال 5 دقائق).</p></div>`;
+    const [lbl, cls] = ACT[s.action] ?? ACT.wait;
+    const ind = s.indicators ?? {};
+    const lv = s.action === "buy" ? `<div class="lv"><div>دخول<b>${num(s.entry)}</b></div><div>وقف خسارة<b>${num(s.stop)}</b></div><div>هدف<b>${num(s.target)}</b></div></div>` : "";
+    const news = (ind.news ?? []).slice(0,2).map(n => `<div>• ${esc(n)}</div>`).join("");
+    const t = new Date(s.created_at).toLocaleTimeString("ar-AE", {hour:"2-digit", minute:"2-digit"});
+    return `<article class="card">
+      <div class="ch"><div><span class="sym">${esc(w.symbol)}</span> <span class="nm">${esc(w.name_ar ?? "")}</span></div><span class="px">$${num(s.price)}</span></div>
+      <div class="dec"><div class="score">${esc(s.score)}</div><div style="flex:1"><span class="badge ${cls}">${lbl}</span>
+        <div class="meter"><i style="right:calc(${100 - s.score}% - 2px)"></i></div><div class="nm" style="font-size:12px;display:flex;justify-content:space-between"><span>شراء ≥65</span><span>خروج ≤35</span></div></div></div>
+      ${lv}
+      <ul class="rs">${(s.reasons ?? []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+      <div class="sh">${esc(SH[ind.sharia] ?? SH.unknown)}${ind.sharia_note ? " · " + esc(ind.sharia_note) : ""}</div>
+      ${spark(h.slice(0,60).map(x => x.score))}
+      ${news ? `<div class="news">${news}</div>` : ""}
+      <div class="ts">آخر تحديث ${esc(t)} · RSI ${esc(ind.rsi ?? "–")}</div>
+    </article>`;
+  }).join("") || `<div class="card">قائمة المتابعة فاضية.</div>`;
+
+  $("wl").innerHTML = wl.data.map(w => `<span class="tag">${esc(w.symbol)}<button class="btn" data-del="${esc(w.symbol)}" aria-label="حذف ${esc(w.symbol)}">×</button></span>`).join("");
+
+  const r = run.data?.[0];
+  if (r) $("run").textContent = `آخر تشغيل للايجنت: ${new Date(r.created_at).toLocaleString("ar-AE")} — ${r.ok ? "ناجح" : "فيه ملاحظة: " + r.message}`;
+}
+
+async function addSym(sym){
+  sym = String(sym).trim().toUpperCase();
+  if (!/^[A-Z]{1,6}$/.test(sym)) { $("wmsg").textContent = "الرمز لازم يكون حروف إنجليزية فقط (1–6)."; return; }
+  const { error } = await sb.from("watchlist").upsert({ symbol: sym, asset_type: "stock", active: true });
+  $("wmsg").textContent = error ? "تعذّرت الإضافة." : `تمت إضافة ${sym}. بيظهر تحليله خلال 5 دقائق.`;
+  load();
+}
+$("af").addEventListener("submit", e => { e.preventDefault(); addSym($("as").value); $("as").value = ""; });
+document.addEventListener("click", async e => {
+  const a = e.target.closest("[data-add]"), d = e.target.closest("[data-del]");
+  if (a) addSym(a.dataset.add);
+  if (d) {
+    const { error } = await sb.from("watchlist").delete().eq("symbol", d.dataset.del);
+    $("wmsg").textContent = error ? "تعذّر الحذف." : `تم حذف ${d.dataset.del}.`;
+    load();
+  }
+});
+
+boot();
+}
+</script>
+</body>
+</html>
