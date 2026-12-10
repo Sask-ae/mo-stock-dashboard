@@ -119,6 +119,22 @@ ul.rs li{margin:2px 0}
 .tag button{min-height:30px;min-width:30px;padding:0;border-radius:50%}
 .foot{font-size:13px;color:var(--mut);margin:28px 0 12px;line-height:1.7}
 </style>
+<style>
+.pa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pa div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:13px;color:var(--mut)}
+.pa b{display:block;font-size:20px;color:var(--ink);direction:ltr;white-space:nowrap}
+.tb{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px;overflow:hidden;margin-top:10px}
+.tb th,.tb td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
+.tb td.n{direction:ltr;text-align:end;white-space:nowrap}
+.sw{display:flex;align-items:center;gap:10px;margin:8px 0}
+.up{color:var(--buy)}.dn{color:var(--sell)}
+</style>
+  <h2>التداول التجريبي (Alpaca – فلوس وهمية)</h2>
+  <div class="sw"><button class="btn" id="tg">…</button><span class="nm" id="tgs"></span></div>
+  <div class="pa" id="pa"></div>
+  <table class="tb stack" id="pos"></table>
+  <table class="tb stack" id="trd"></table>
+
   <h2>اقتراحات متوافقة مع الشريعة</h2>
   <p class="nm" style="margin-top:-6px">من أكثر الأسهم تداولاً اليوم، بعد الفحص الشرعي التقريبي (AAOIFI). تأكد من Musaffa أو Zoya قبل الشراء.</p>
   <div class="sug" id="sug"></div>
@@ -193,6 +209,7 @@ async function load(){
     sb.from("market_context").select("created_at,risk_score,details").order("id",{ascending:false}).limit(1),
     sb.from("run_log").select("created_at,ok,message").order("id",{ascending:false}).limit(1)
   ]);
+  loadPaper();
   if (wl.error || sg.error) { $("cards").innerHTML = `<div class="card">لا توجد صلاحية لعرض البيانات لهذا الحساب.</div>`; return; }
 
   const c = ctx.data?.[0];
@@ -235,6 +252,36 @@ async function load(){
   const r = run.data?.[0];
   if (r) $("run").textContent = `آخر تشغيل للايجنت: ${new Date(r.created_at).toLocaleString("ar-AE")} — ${r.ok ? "ناجح" : "فيه ملاحظة: " + r.message}`;
 }
+
+
+async function loadPaper(){
+  const [a, t, c] = await Promise.all([
+    sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
+    sb.from("trades").select("created_at,symbol,side,qty,notional,price,reason,status").order("id",{ascending:false}).limit(15),
+    sb.from("trading_settings").select("enabled,max_pos_pct,daily_loss_pct").eq("id",1).maybeSingle()
+  ]);
+  const st = c.data;
+  if (st) {
+    $("tg").textContent = st.enabled ? "إيقاف التداول التجريبي" : "تشغيل التداول التجريبي";
+    $("tg").dataset.on = st.enabled ? "1" : "0";
+    $("tgs").textContent = (st.enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · حد الصفقة ${st.max_pos_pct}% · حد الخسارة اليومي ${st.daily_loss_pct}%`;
+  }
+  const ac = a.data;
+  if (ac) {
+    const pl = Number(ac.equity) - 100000, cls = v => v >= 0 ? "up" : "dn";
+    $("pa").innerHTML = `<div>قيمة الحساب<b>$${num(ac.equity,0)}</b></div><div>ربح/خسارة اليوم<b class="${cls(ac.day_pl_pct)}">${esc(ac.day_pl_pct)}%</b></div><div>منذ البداية<b class="${cls(pl)}">$${num(pl,0)}</b></div>` + (ac.halted ? `<div style="grid-column:1/-1;color:var(--sell)">⛔ وصل حد الخسارة اليومي، التداول متوقف لبقية اليوم</div>` : "");
+    const ps = ac.positions ?? [];
+    $("pos").innerHTML = ps.length ? `<thead><tr><th>مركز مفتوح</th><th>الكمية</th><th>الدخول</th><th>الحالي</th><th>الربح %</th></tr></thead><tbody>` + ps.map(p => `<tr><td>${esc(p.symbol)}</td><td class="n">${esc(p.qty)}</td><td class="n">${num(p.entry)}</td><td class="n">${num(p.price)}</td><td class="n ${cls(p.pl_pct)}">${esc(p.pl_pct)}%</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في مراكز مفتوحة الحين.</td></tr></tbody>`;
+  }
+  const tr = t.data ?? [];
+  $("trd").innerHTML = tr.length ? `<thead><tr><th>الوقت</th><th>السهم</th><th>العملية</th><th>السعر</th><th>السبب</th></tr></thead><tbody>` + tr.map(x => `<tr><td>${esc(new Date(x.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</td><td>${esc(x.symbol)}</td><td>${x.side==="buy"?"شراء":"بيع"}${x.status==="error"?" ⚠️":""}</td><td class="n">${num(x.price)}</td><td>${esc(x.reason)}</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في صفقات للحين. أول صفقة بتصير لما تطلع إشارة شراء لسهم متوافق.</td></tr></tbody>`;
+}
+$("tg").addEventListener("click", async () => {
+  const on = $("tg").dataset.on === "1";
+  const { error } = await sb.from("trading_settings").update({ enabled: !on, updated_at: new Date().toISOString() }).eq("id", 1);
+  $("tgs").textContent = error ? "تعذّر التغيير." : (on ? "⏸️ تم الإيقاف" : "🟢 تم التشغيل");
+  loadPaper();
+});
 
 async function addSym(sym){
   sym = String(sym).trim().toUpperCase();
