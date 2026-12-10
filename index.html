@@ -133,6 +133,8 @@ ul.rs li{margin:2px 0}
   <div class="sw"><button class="btn" id="tg">…</button><span class="nm" id="tgs"></span></div>
   <div class="pa" id="pa"></div>
   <table class="tb stack" id="pos"></table>
+  <h2 style="font-size:17px">Binance التجريبي (بيتكوين – فلوس وهمية)</h2>
+  <div class="pa" id="bn"></div>
   <table class="tb stack" id="trd"></table>
 
   <h2>اقتراحات متوافقة مع الشريعة</h2>
@@ -257,9 +259,15 @@ async function load(){
 async function loadPaper(){
   const [a, t, c] = await Promise.all([
     sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
-    sb.from("trades").select("created_at,symbol,side,qty,notional,price,reason,status").order("id",{ascending:false}).limit(15),
+    sb.from("trades").select("created_at,venue,symbol,side,qty,notional,price,reason,status").order("id",{ascending:false}).limit(15),
     sb.from("trading_settings").select("enabled,max_pos_pct,daily_loss_pct").eq("id",1).maybeSingle()
   ]);
+  const bq = await sb.from("binance_test_account").select("*").eq("id",1).maybeSingle();
+  const bz = bq.data;
+  if (bz) {
+    const c2 = v => v >= 0 ? "up" : "dn";
+    $("bn").innerHTML = `<div>رصيد USDT<b>${num(bz.usdt,0)}</b></div><div>مركز الايجنت BTC<b>${esc(bz.bot_qty)}</b></div><div>ربح/خسارة كلي<b class="${c2(bz.total_pl)}">${num(bz.total_pl)} $</b></div>` + (bz.halted ? `<div style="grid-column:1/-1;color:var(--sell)">⛔ وصل حد الخسارة اليومي</div>` : "");
+  }
   const st = c.data;
   if (st) {
     $("tg").textContent = st.enabled ? "إيقاف التداول التجريبي" : "تشغيل التداول التجريبي";
@@ -274,7 +282,7 @@ async function loadPaper(){
     $("pos").innerHTML = ps.length ? `<thead><tr><th>مركز مفتوح</th><th>الكمية</th><th>الدخول</th><th>الحالي</th><th>الربح %</th></tr></thead><tbody>` + ps.map(p => `<tr><td>${esc(p.symbol)}</td><td class="n">${esc(p.qty)}</td><td class="n">${num(p.entry)}</td><td class="n">${num(p.price)}</td><td class="n ${cls(p.pl_pct)}">${esc(p.pl_pct)}%</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في مراكز مفتوحة الحين.</td></tr></tbody>`;
   }
   const tr = t.data ?? [];
-  $("trd").innerHTML = tr.length ? `<thead><tr><th>الوقت</th><th>السهم</th><th>العملية</th><th>السعر</th><th>السبب</th></tr></thead><tbody>` + tr.map(x => `<tr><td>${esc(new Date(x.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</td><td>${esc(x.symbol)}</td><td>${x.side==="buy"?"شراء":"بيع"}${x.status==="error"?" ⚠️":""}</td><td class="n">${num(x.price)}</td><td>${esc(x.reason)}</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في صفقات للحين. أول صفقة بتصير لما تطلع إشارة شراء لسهم متوافق.</td></tr></tbody>`;
+  $("trd").innerHTML = tr.length ? `<thead><tr><th>الوقت</th><th>المنصة</th><th>السهم</th><th>العملية</th><th>السعر</th><th>السبب</th></tr></thead><tbody>` + tr.map(x => `<tr><td>${esc(new Date(x.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</td><td>${x.venue==="binance-test"?"Binance":"Alpaca"}</td><td>${esc(x.symbol)}</td><td>${x.side==="buy"?"شراء":"بيع"}${x.status==="error"?" ⚠️":""}</td><td class="n">${num(x.price)}</td><td>${esc(x.reason)}</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في صفقات للحين. أول صفقة بتصير لما تطلع إشارة شراء لسهم متوافق.</td></tr></tbody>`;
 }
 $("tg").addEventListener("click", async () => {
   const on = $("tg").dataset.on === "1";
