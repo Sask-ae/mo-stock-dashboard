@@ -134,6 +134,11 @@ ul.rs li{margin:2px 0}
 .tb td.n{direction:ltr;text-align:end;white-space:nowrap}
 .sw{display:flex;align-items:center;gap:10px;margin:8px 0}
 .up{color:var(--buy)}.dn{color:var(--sell)}
+.wy{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:var(--card)}
+.wy summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700}
+.wy summary::-webkit-details-marker{display:none}
+.wy ul{margin:10px 0 0;padding-inline-start:18px;line-height:1.8}
+.wy .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
 </style>
   <h2>التداول التجريبي (Alpaca – فلوس وهمية)</h2>
   <div class="sw"><button class="btn" id="tg">…</button><span class="nm" id="tgs"></span></div>
@@ -143,6 +148,10 @@ ul.rs li{margin:2px 0}
   <h2 style="font-size:17px">Binance التجريبي (بيتكوين – فلوس وهمية)</h2>
   <div class="pa" id="bn"></div>
   <table class="tb stack" id="trd"></table>
+
+  <h2>ليش اختار الايجنت؟</h2>
+  <p class="nm" style="margin-top:-6px">كل تنبيه وصلك على الواتساب، مع أسباب اختياره وشو صار فيه.</p>
+  <div id="why"></div>
 
   <h2>اقتراحات متوافقة مع الشريعة</h2>
   <p class="nm" style="margin-top:-6px">من أكثر الأسهم تداولاً اليوم، بعد الفحص الشرعي التقريبي (AAOIFI). تأكد من Musaffa أو Zoya قبل الشراء.</p>
@@ -285,6 +294,26 @@ async function load(){
 }
 
 
+async function loadWhy(pos){
+  const { data, error } = await sb.from("approvals").select("id,created_at,symbol,action,price,stop,target,status,why").neq("symbol","TEST").order("id",{ascending:false}).limit(15);
+  if (error) return;
+  const ST = { pending:"⏳ ينتظر ردك", approved:"✅ وافقت", executed:"✅ تنفّذ", rejected:"❌ رفضت", expired:"⌛ انتهت المهلة", send_failed:"⚠️ ما وصل" };
+  const held = new Map((pos ?? []).map(p => [p.symbol, p]));
+  $("why").innerHTML = (data ?? []).length ? data.map(a => {
+    const w = a.why ?? {}, p = held.get(a.symbol);
+    const src = w.source === "scanner" ? `صاده ماسح الأسهم الصاعدة${w.change != null ? ` (طالع ${num(w.change,1)}% اليوم)` : ""}` : "من قائمة متابعتك";
+    const items = [src, w.score != null ? `التقييم ${esc(w.score)}/100 (${a.action==="buy"?"الشراء من 65":"الخروج من 35 وتحت"})` : null,
+      ...(w.reasons ?? []).map(String), w.sharia ? `الشريعة: ${w.sharia}` : null,
+      w.rr ? `الربح المتوقع ${num(w.rr,1)} ضعف الخسارة المحتملة` : null,
+      w.rsi != null ? `RSI ${esc(w.rsi)} · حجم التداول ${num(w.vol,1)}× المعدل` : null].filter(Boolean);
+    const news = (w.news ?? []).slice(0,2);
+    const res = p ? ` · مفتوح الحين <b class="${p.pl_pct>=0?"up":"dn"}">${esc(p.pl_pct)}%</b>` : "";
+    return `<details class="wy"><summary><span>${a.action==="buy"?"🟢 شراء":"🔴 خروج"} ${esc(a.symbol)} · ${num(a.price)}$</span><span class="tag">${ST[a.status] ?? esc(a.status)}</span></summary>
+      <div class="nm">${esc(new Date(a.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}${a.stop?` · وقف ${num(a.stop)} · هدف ${num(a.target)}`:""}${res}</div>
+      <ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${news.length ? `<div class="nm" style="margin-top:6px">أخبار: ${news.map(esc).join(" · ")}</div>` : ""}</details>`;
+  }).join("") : `<p class="nm">ما وصلك أي تنبيه للحين.</p>`;
+}
 async function loadPaper(){
   const [a, t, c] = await Promise.all([
     sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
@@ -307,6 +336,7 @@ async function loadPaper(){
     $("scs").textContent = (st.scanner_enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · لين ${st.scanner_max} أسهم متوافقة طالعة 3–30%`;
   }
   const ac = a.data;
+  loadWhy(ac?.positions);
   if (ac) {
     const pl = Number(ac.equity) - 100000, cls = v => v >= 0 ? "up" : "dn";
     $("pa").innerHTML = `<div>قيمة الحساب<b>$${num(ac.equity,0)}</b></div><div>ربح/خسارة اليوم<b class="${cls(ac.day_pl_pct)}">${esc(ac.day_pl_pct)}%</b></div><div>منذ البداية<b class="${cls(pl)}">$${num(pl,0)}</b></div>` + (ac.halted ? `<div style="grid-column:1/-1;color:var(--sell)">⛔ وصل حد الخسارة اليومي، التداول متوقف لبقية اليوم</div>` : "");
