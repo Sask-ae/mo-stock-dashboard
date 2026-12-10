@@ -50,6 +50,12 @@ input{min-height:44px;width:100%;padding:0 12px;border-radius:10px;border:1px so
       <button class="btn pri" type="submit">دخول</button>
       <button class="btn" type="button" id="su">إنشاء حساب (أول مرة فقط)</button>
     </div>
+    <p style="margin:14px 0 0"><button class="btn" type="button" id="fp" style="min-height:36px">نسيت كلمة المرور</button></p>
+  </form>
+  <form id="np" class="hidden">
+    <label for="pw2">كلمة المرور الجديدة (10 أحرف أو أكثر)</label>
+    <input id="pw2" type="password" autocomplete="new-password" minlength="10" required dir="ltr">
+    <div class="row"><button class="btn pri" type="submit">احفظ كلمة المرور</button></div>
   </form>
   <div id="msg" role="status"></div>
 </section>
@@ -173,7 +179,9 @@ async function boot(){
   show(!!session);
   sb.auth.onAuthStateChange((_e, s) => show(!!s));
 }
+let recovering = /type=recovery/.test(location.hash);
 function show(on){
+  if (recovering) return;
   $("login").classList.toggle("hidden", on);
   $("app").classList.toggle("hidden", !on);
   clearInterval(timer);
@@ -193,6 +201,26 @@ $("su").addEventListener("click", async () => {
   msg(error ? "تعذّر الإنشاء: " + error.message : "وصلتك رسالة على الإيميل. اضغط رابط التفعيل، ثم ارجع هنا وسجّل الدخول.");
 });
 $("out").addEventListener("click", () => sb.auth.signOut());
+$("fp").addEventListener("click", async () => {
+  const email = $("em").value.trim();
+  if (!email) { msg("اكتب إيميلك فوق أول، وبعدها اضغط «نسيت كلمة المرور»."); return; }
+  msg("جاري الإرسال…");
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  msg(error ? "تعذّر الإرسال، جرّب بعد دقيقة." : "إذا الإيميل مسجّل، بيوصلك رابط لتغيير كلمة المرور. افتحه من نفس الجهاز.");
+});
+sb.auth.onAuthStateChange((ev) => {
+  if (ev === "PASSWORD_RECOVERY" || (recovering && ev === "SIGNED_IN")) { recovering = true; $("login").classList.remove("hidden"); $("app").classList.add("hidden"); $("lf").classList.add("hidden"); $("np").classList.remove("hidden"); msg("اكتب كلمة مرور جديدة."); }
+});
+$("np").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pw = $("pw2").value;
+  if (pw.length < 10) { msg("كلمة المرور لازم تكون 10 أحرف أو أكثر."); return; }
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) { msg("تعذّر الحفظ. اطلب رابط جديد."); return; }
+  $("np").classList.add("hidden"); $("lf").classList.remove("hidden");
+  recovering = false; history.replaceState(null, "", location.pathname);
+  msg("تم تغيير كلمة المرور ✅"); show(true);
+});
 
 function spark(vals){
   if (vals.length < 2) return "";
