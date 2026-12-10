@@ -137,6 +137,7 @@ ul.rs li{margin:2px 0}
 </style>
   <h2>التداول التجريبي (Alpaca – فلوس وهمية)</h2>
   <div class="sw"><button class="btn" id="tg">…</button><span class="nm" id="tgs"></span></div>
+  <div class="sw" style="margin-top:8px"><button class="btn" id="sc">…</button><span class="nm" id="scs"></span></div>
   <div class="pa" id="pa"></div>
   <table class="tb stack" id="pos"></table>
   <h2 style="font-size:17px">Binance التجريبي (بيتكوين – فلوس وهمية)</h2>
@@ -288,7 +289,7 @@ async function loadPaper(){
   const [a, t, c] = await Promise.all([
     sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
     sb.from("trades").select("created_at,venue,symbol,side,qty,notional,price,reason,status").order("id",{ascending:false}).limit(15),
-    sb.from("trading_settings").select("enabled,max_pos_pct,daily_loss_pct").eq("id",1).maybeSingle()
+    sb.from("trading_settings").select("enabled,max_pos_pct,daily_loss_pct,scanner_enabled,scanner_max").eq("id",1).maybeSingle()
   ]);
   const bq = await sb.from("binance_test_account").select("*").eq("id",1).maybeSingle();
   const bz = bq.data;
@@ -301,6 +302,9 @@ async function loadPaper(){
     $("tg").textContent = st.enabled ? "إيقاف التداول التجريبي" : "تشغيل التداول التجريبي";
     $("tg").dataset.on = st.enabled ? "1" : "0";
     $("tgs").textContent = (st.enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · حد الصفقة ${st.max_pos_pct}% · حد الخسارة اليومي ${st.daily_loss_pct}%`;
+    $("sc").textContent = st.scanner_enabled ? "إيقاف صيد الأسهم الصاعدة" : "تشغيل صيد الأسهم الصاعدة";
+    $("sc").dataset.on = st.scanner_enabled ? "1" : "0";
+    $("scs").textContent = (st.scanner_enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · لين ${st.scanner_max} أسهم متوافقة طالعة 3–30%`;
   }
   const ac = a.data;
   if (ac) {
@@ -316,6 +320,13 @@ $("tg").addEventListener("click", async () => {
   const on = $("tg").dataset.on === "1";
   const { error } = await sb.from("trading_settings").update({ enabled: !on, updated_at: new Date().toISOString() }).eq("id", 1);
   $("tgs").textContent = error ? "تعذّر التغيير." : (on ? "⏸️ تم الإيقاف" : "🟢 تم التشغيل");
+  loadPaper();
+});
+
+$("sc").addEventListener("click", async () => {
+  const on = $("sc").dataset.on === "1";
+  const { error } = await sb.from("trading_settings").update({ scanner_enabled: !on, updated_at: new Date().toISOString() }).eq("id", 1);
+  $("scs").textContent = error ? "تعذّر التغيير." : (on ? "⏸️ تم الإيقاف" : "🟢 تم التشغيل");
   loadPaper();
 });
 
