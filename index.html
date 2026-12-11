@@ -4,53 +4,221 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#131a2e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://defoxmwsvnnuuxiznphe.supabase.co wss://defoxmwsvnnuuxiznphe.supabase.co; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>ايجنت الأسهم</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;600;700&display=swap">
 <style>
-/* VOICE: هادئ ودقيق مثل شاشة تداول احترافية
-   IDEA: لوح إشارات: كل سهم بطاقة فيها درجة كبيرة وقرار واضح
-   PICTURE: مقياس الدرجة + خط تاريخ الدرجات لكل سهم
-   COLOUR/TYPE: كحلي عميق، أبيض، أزرق سماوي، ووردي للتنبيه؛ IBM Plex Sans Arabic
-   LAYOUT: عمود واحد على الجوال، شبكة بطاقتين على الشاشات الأكبر */
-:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#07182b);--card:light-dark(#ffffff,#0d2440);--ink:light-dark(#0a2540,#eef5ff);--mut:light-dark(#5b6b80,#93a8c3);--line:light-dark(#dfe6ef,#1d3a5c);--sky:#2f9be0;--buy:#1f9d6b;--sell:#e0456f;--wait:#8a99ad;--warn:#d98a00}
+/* Plan
+   Subject: a personal, Sharia-screened day-trading desk read on an iPhone.
+   Primary job: "what is closest to a buy right now, and which ones are climbing".
+   Signature: the ladder. Each stock is a full-width bar that grows from the right edge toward one
+   gold buy line that runs down the whole screen. Everything else stays quiet.
+   Palette: night indigo, raised indigo, moonlight text, mint (buy), coral (exit), gold (the buy line / near buy).
+   Type: Readex Pro only; tabular figures for all numbers. */
+:root{
+  color-scheme:dark;
+  --night:#131a2e; --raise:#1b2440; --raise2:#222d4f; --rule:#2e3b63;
+  --text:#eef1fa; --soft:#c5cde3; --mute:#97a3c2;
+  --mint:#3ed6a0; --coral:#ff6f8e; --gold:#f4bd4a; --sky:#7bb6ff;
+  --pad:18px;
+}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
-button,input{font:inherit}
-.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--night);color:var(--text);font:400 16px/1.65 "Readex Pro",system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum" 1}
+button,input{font:inherit;color:inherit}
 .hidden{display:none!important}
-.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.btn.pri{background:#0a2540;color:#fff;border-color:#0a2540}
-.btn:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-input{min-height:44px;width:100%;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.ltr{direction:ltr;unicode-bidi:isolate}
+.mute{color:var(--mute)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--rule);background:var(--raise);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1606}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:40px;padding:0 14px;border-radius:10px;font-size:14px;white-space:nowrap}
+.btn:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:46px;width:100%;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--raise);font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- login ---------- */
+#login{max-width:420px;margin:12vh auto 0;padding:28px 22px}
+#login h1{font-size:30px;font-weight:700;margin:0 0 4px}
+#login p.lead{color:var(--mute);margin:0 0 22px}
+#login label{display:block;margin:14px 0 6px;font-weight:600;font-size:15px}
+#login .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+#msg{margin-top:14px;font-size:14px;color:var(--mute)}
+.linkbtn{background:none;border:0;padding:8px 0;min-height:44px;color:var(--sky);cursor:pointer;font-size:14px}
+
+/* ---------- shell ---------- */
+.wrap{max-width:760px;margin:0 auto;padding:0 var(--pad)}
+header.top{position:sticky;top:0;z-index:5;background:rgba(19,26,46,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding-top:env(safe-area-inset-top)}
+header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+header.top h1{font-size:17px;font-weight:700;margin:0}
+.mk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--mint);box-shadow:0 0 0 4px rgba(62,214,160,.18)}
+main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+section.tab{padding-top:6px}
+h2{font-size:21px;font-weight:700;margin:30px 0 4px}
+section.tab > h2:first-child{margin-top:14px}
+h2 + p{margin:0 0 14px;color:var(--mute);font-size:14px}
+h3{font-size:15px;font-weight:600;margin:20px 0 2px}
+
+/* ---------- tab bar (thumb reach) ---------- */
+nav.tabs{position:fixed;inset:auto 0 0 0;z-index:6;background:rgba(19,26,46,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:0 6px}
+nav.tabs button{min-height:60px;background:none;border:0;cursor:pointer;color:var(--mute);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button svg{width:22px;height:22px}
+nav.tabs button > span{white-space:nowrap}
+@media (max-width:350px){nav.tabs button{font-size:12px}}
+nav.tabs button[aria-selected="true"]{color:var(--gold)}
+nav.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#1d1606;font-size:11px;line-height:18px;font-weight:700}
+#toast{position:fixed;z-index:7;inset:auto var(--pad) calc(74px + env(safe-area-inset-bottom)) var(--pad);max-width:480px;margin:0 auto;padding:12px 16px;border-radius:12px;background:var(--text);color:var(--night);font-size:14px;font-weight:600;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
+#toast.on{opacity:1;transform:none}
+
+/* ---------- verdict ---------- */
+.verdict{margin:8px 0 0;font-size:24px;line-height:1.4;font-weight:600}
+.verdict .tk{font-weight:700}
+.mood{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:14px;color:var(--mute)}
+.mood .bar{flex:1;height:6px;border-radius:3px;background:var(--raise2);position:relative;overflow:hidden}
+.mood .bar i{position:absolute;inset:0 0 0 auto;border-radius:3px}
+.notes{margin:8px 0 0;font-size:13px;line-height:1.7;color:var(--mute)}
+.fresh{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.fresh.late{color:var(--coral)}
+
+/* ---------- the ladder (signature) ----------
+   Bars start at the right edge (RTL start) and grow left. --bm is the buy threshold in %. */
+.ladder{position:relative;margin:20px calc(var(--pad) * -1) 0;--bm:70}
+.ladder::before{content:"";position:absolute;z-index:1;top:30px;bottom:0;right:calc(var(--bm) * 1% - 1px);width:2px;background:var(--gold);border-radius:1px;pointer-events:none}
+.axis{position:relative;height:30px;padding:0 var(--pad);font-size:12px;color:var(--mute);line-height:22px}
+.axis .flag{position:absolute;top:0;right:calc(var(--bm) * 1%);transform:translateX(50%);padding:0 9px;border-radius:11px;background:var(--gold);color:#1d1606;font-weight:700;white-space:nowrap}
+.zone-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:16px var(--pad) 6px;font-size:14px;font-weight:600;color:var(--soft)}
+.zone-h:first-of-type{padding-top:8px}
+.zone-h i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:8px}
+.rung{--c:#6b7aa6;--t:rgba(151,163,194,.07)}
+.rung.ready{--c:var(--mint);--t:rgba(62,214,160,.22)}
+.rung.near{--c:var(--gold);--t:rgba(244,189,74,.1)}
+.rung.exit{--c:var(--coral);--t:rgba(255,111,142,.12)}
+.zone-h.ready i{background:var(--mint)} .zone-h.near i{background:var(--gold)} .zone-h.far i{background:#6b7aa6}
+.rung > button{all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;padding:8px var(--pad);margin-bottom:2px;background:rgba(27,36,64,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rung > button:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.rung > button[aria-expanded="true"]{margin-bottom:0}
+.fill{position:absolute;inset:0 0 0 auto;background:var(--t);transform-origin:right}
+.fill::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:var(--c);border-start-end-radius:4px}
+.ladder.intro .fill{animation:grow .7s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.who,.sc{position:relative;z-index:2}
+.who{flex:1;display:flex;flex-direction:column;line-height:1.35}
+.who .l1{display:flex;align-items:baseline;gap:8px}
+.who b{font-size:17px;font-weight:700;direction:ltr;white-space:nowrap}
+.who .nm{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .l2{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.sc b{font-size:24px;font-weight:700;direction:ltr}
+.rung.far .sc b{color:var(--soft)}
+.tr{font-size:12px;font-weight:600;direction:ltr;white-space:nowrap;color:var(--mute)}
+.tr.up{color:var(--mint)} .tr.dn{color:var(--coral)}
+
+/* detail drawer */
+.more{position:relative;z-index:2;background:var(--night);padding:14px var(--pad) 22px;margin-bottom:2px;border-bottom:1px solid var(--rule);animation:open .18s ease-out}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.decide{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{padding:3px 14px;border-radius:999px;font-weight:700;font-size:14px}
+.pill.buy{background:var(--mint);color:#062a1d}.pill.sell{background:var(--coral);color:#2d0711}.pill.wait{background:var(--raise2);color:var(--text)}
+.gap{font-size:15px;font-weight:600}
+.say{margin:6px 0 0;font-size:14px;color:var(--soft)}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 0;border-block:1px solid var(--rule)}
+.lv div{padding:8px 10px;font-size:12px;color:var(--mute)}
+.lv div + div{border-inline-start:1px solid var(--rule)}
+.lv b{display:block;font-size:17px;color:var(--text);direction:ltr;text-align:right}
+.lv .stop b{color:var(--coral)} .lv .tgt b{color:var(--mint)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+@media (max-width:420px){.cols{grid-template-columns:1fr;gap:8px}}
+.cols h3{font-size:14px;margin:0 0 2px;font-weight:600;display:flex;align-items:center;gap:8px}
+.cols h3::before{content:"";width:8px;height:8px;border-radius:50%}
+.cols h3.pro::before{background:var(--mint)} .cols h3.con::before{background:var(--coral)}
+.cols ul{margin:0;padding:0;list-style:none;font-size:14px;line-height:1.75;color:var(--soft)}
+.cols .none{font-size:14px;color:var(--mute);margin:0}
+.sh{display:flex;align-items:baseline;gap:8px;margin-top:14px;font-size:13px;color:var(--soft)}
+.sh i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.sh.compliant i{background:var(--mint)} .sh.non_compliant i{background:var(--coral)} .sh.review i{background:var(--gold)}
+.spark{width:100%;height:60px;display:block;margin-top:16px}
+.cap{margin:4px 0 0;font-size:12px;color:var(--mute)}
+.news{margin-top:12px;font-size:13px;color:var(--mute);direction:ltr;text-align:left;line-height:1.55}
+.news div + div{margin-top:4px}
+
+/* ---------- more opportunities ---------- */
+.scan{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;font-size:14px;color:var(--soft)}
+.rise{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.rise b{font-size:16px;direction:ltr;min-width:3.6em}
+.rise .ch{flex:1;color:var(--mute)}
+.rise .ch .pct{color:var(--mint);font-weight:600}
+.rise .in{color:var(--mute);font-size:13px;padding:0 4px}
+
+/* ---------- account ---------- */
+.big{font-size:36px;font-weight:700;line-height:1.2;direction:ltr;text-align:right;margin-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:4px;font-size:14px;color:var(--mute)}
+.facts b{font-size:16px;color:var(--text);font-weight:600}
+.halt{margin:10px 0 0;font-size:14px;color:var(--coral)}
+.up{color:var(--mint)!important}.dn{color:var(--coral)!important}
+.list{margin-top:12px;border-top:1px solid var(--rule)}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.li b{font-size:16px;direction:ltr;display:inline-block}
+.li .r{text-align:left;direction:ltr;white-space:nowrap;font-weight:600}
+.li .sub{grid-column:1/-1;color:var(--mute);font-size:13px}
+.empty{color:var(--mute);font-size:14px;padding:14px 0;margin:0}
+.ladder .empty{padding:14px var(--pad)}
+
+/* ---------- alerts (why) ---------- */
+details.wy{border-bottom:1px solid var(--rule)}
+details.wy summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:14px 0;align-items:center}
+details.wy summary::-webkit-details-marker{display:none}
+details.wy summary b{font-size:16px}
+details.wy summary small{grid-column:1/-1;color:var(--mute);font-size:12px}
+.st{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--raise2);color:var(--soft);white-space:nowrap}
+.st.pending{background:var(--gold);color:#1d1606}
+.st.done{background:rgba(62,214,160,.16);color:var(--mint)}
+details.wy ul{margin:0 0 16px;padding-inline-start:18px;font-size:14px;line-height:1.8;color:var(--soft)}
+
+/* ---------- settings ---------- */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.sw p{margin:0;font-size:15px;font-weight:600}
+.sw small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.toggle{flex:none;width:54px;height:32px;border-radius:16px;border:0;background:var(--raise2);position:relative;cursor:pointer}
+.toggle::before{content:"";position:absolute;inset:-8px}
+.toggle::after{content:"";position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:var(--mute);transition:right .15s,background .15s}
+.toggle[aria-checked="true"]{background:rgba(62,214,160,.3)}
+.toggle[aria-checked="true"]::after{right:26px;background:var(--mint)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips .lbl{flex-basis:100%;margin:6px 0 -2px;font-size:13px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:999px;background:var(--raise);font-size:14px}
+.chip b{direction:ltr}
+.chip small{color:var(--mute);font-size:12px;direction:ltr}
+.chip button{min-height:36px;min-width:36px;padding:0 10px;border-radius:18px;border:0;background:var(--raise2);cursor:pointer;font-size:14px;font-weight:600}
+.chip button[data-armed]{background:var(--coral);color:#2d0711}
+form.add{display:flex;gap:8px;margin-top:14px}
+form.add input{text-transform:uppercase}
+form.add input::placeholder{text-transform:none}
+.wmsg{font-size:14px;margin-top:8px;color:var(--mute)}
+.out{margin-top:28px}
+.foot{font-size:13px;color:var(--mute);margin:22px 0 0;line-height:1.75}
+.chips.mt{margin-top:10px}
+.big .unit{font-size:16px;font-weight:400;color:var(--mute)}
 </style>
 </head>
 <body>
 
-<style>
-#login{max-width:420px;margin:12vh auto 0;padding:24px;background:var(--card);border:1px solid var(--line);border-radius:16px}
-#login h1{font-size:28px;margin:0 0 4px}
-#login p{color:var(--mut);margin:0 0 18px}
-#login label{display:block;margin:12px 0 6px;font-weight:500}
-#login .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
-#msg{margin-top:14px;font-size:14px;color:var(--mut)}
-</style>
 <section id="login" class="hidden">
   <h1>ايجنت الأسهم</h1>
-  <p>سجّل دخولك لرؤية الإشارات.</p>
+  <p class="lead">سجّل دخولك لتشوف فرص الشراء.</p>
   <form id="lf">
     <label for="em">الإيميل</label>
     <input id="em" type="email" autocomplete="email" required dir="ltr">
     <label for="pw">كلمة المرور</label>
     <input id="pw" type="password" autocomplete="current-password" minlength="10" required dir="ltr">
-    <div class="row">
-      <button class="btn pri" type="submit">دخول</button>
-      <button class="btn" type="button" id="su">إنشاء حساب (أول مرة فقط)</button>
-    </div>
-    <p style="margin:14px 0 0"><button class="btn" type="button" id="fp" style="min-height:36px">نسيت كلمة المرور</button></p>
+    <div class="row"><button class="btn pri" type="submit">دخول</button></div>
+    <button class="linkbtn" type="button" id="fp">نسيت كلمة المرور</button>
   </form>
   <form id="np" class="hidden">
     <label for="pw2">كلمة المرور الجديدة (10 أحرف أو أكثر)</label>
@@ -60,135 +228,99 @@ input{min-height:44px;width:100%;padding:0 12px;border-radius:10px;border:1px so
   <div id="msg" role="status"></div>
 </section>
 
-<style>
-header.top{background:#0a2540;color:#eef5ff}
-header.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header.top h1{font-size:22px;margin:0}
-.mk{display:flex;gap:8px;align-items:center;font-size:14px;color:#b9cde6}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--wait)}
-.dot.on{background:#38d39f}
-.risk{background:#0d2f52;color:#eef5ff}
-.risk .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
-.rnum{font-size:44px;font-weight:700;line-height:1}
-.rnum small{display:block;font-size:13px;font-weight:400;color:#93a8c3;margin-top:6px}
-.notes{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
-</style>
 <div id="app" class="hidden">
 <header class="top"><div class="wrap">
   <h1>ايجنت الأسهم</h1>
-  <div class="mk"><span class="dot" id="mdot"></span><span id="mtxt">…</span><button class="btn" id="out" style="min-height:36px;background:transparent;color:#eef5ff;border-color:#2b4f78">خروج</button></div>
+  <div class="mk"><span class="dot" id="mdot"></span><span id="mtxt">…</span></div>
 </div></header>
-<section class="risk"><div class="wrap">
-  <div class="rnum" id="risk">–<small>حالة السوق العالمي</small></div>
-  <div class="notes" id="notes"></div>
-</div></section>
 
-<style>
-h2{font-size:20px;margin:22px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
-.ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.sym{font-size:22px;font-weight:700;direction:ltr}
-.nm{color:var(--mut);font-size:14px}
-.px{font-size:15px;direction:ltr;white-space:nowrap}
-.dec{display:flex;align-items:center;gap:14px;margin:12px 0}
-.score{font-size:46px;font-weight:700;line-height:1;width:76px;text-align:center}
-.badge{display:inline-block;padding:6px 14px;border-radius:999px;color:#fff;font-weight:700}
-.b-buy{background:var(--buy)}.b-sell{background:var(--sell)}.b-wait{background:var(--wait)}
-.meter{height:8px;border-radius:99px;background:linear-gradient(to left,var(--buy),#c9d3df 50%,var(--sell));position:relative;margin:6px 0 4px}
-.meter i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--ink)}
-.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0;text-align:center}
-.lv div{background:var(--bg);border-radius:10px;padding:8px 4px;font-size:13px;color:var(--mut)}
-.lv b{display:block;color:var(--ink);font-size:16px;direction:ltr;white-space:nowrap}
-ul.rs{margin:8px 0 0;padding-inline-start:18px;font-size:14px}
-ul.rs li{margin:2px 0}
-.spark{width:100%;height:46px;display:block;margin-top:8px}
-.sh{font-size:13px;margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--bg)}
-.news{font-size:13px;color:var(--mut);margin-top:8px;direction:ltr;text-align:left}
-.ts{font-size:12px;color:var(--mut);margin-top:8px}
-</style>
 <main class="wrap">
-  <h2>الإشارات</h2>
-  <div class="grid" id="cards"><div class="card">جاري التحميل…</div></div>
+  <!-- Opportunities -->
+  <section class="tab" id="t-op">
+    <p class="verdict" id="verdict">جاري التحليل…</p>
+    <div class="mood"><span>مزاج السوق</span><div class="bar"><i id="moodbar"></i></div><span id="moodnum">–</span></div>
+    <p class="notes" id="notes"></p>
+    <p class="fresh" id="run"></p>
+    <div class="ladder" id="ladder"></div>
+    <p class="foot">اضغط على أي سهم وتشوف أسبابه. «قوة الشراء» درجة من 100، وليست احتمال ربح مضمون.</p>
 
-<style>
-.sug{display:flex;flex-wrap:wrap;gap:8px}
-.sg{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
-.sg b{direction:ltr}
-.sg small{color:var(--mut)}
-.sg button{min-height:36px;padding:0 12px}
-.wl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.wl form{display:flex;gap:8px;flex:1 1 260px}
-.wl input{text-transform:uppercase}
-.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);direction:ltr}
-.tag button{min-height:30px;min-width:30px;padding:0;border-radius:50%}
-.foot{font-size:13px;color:var(--mut);margin:28px 0 12px;line-height:1.7}
-</style>
-<style>
-.pa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pa div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:13px;color:var(--mut)}
-.pa b{display:block;font-size:20px;color:var(--ink);direction:ltr;white-space:nowrap}
-.tb{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:12px;overflow:hidden;margin-top:10px}
-.tb th,.tb td{padding:8px;border-bottom:1px solid var(--line);text-align:start}
-.tb td.n{direction:ltr;text-align:end;white-space:nowrap}
-.sw{display:flex;align-items:center;gap:10px;margin:8px 0}
-.up{color:var(--buy)}.dn{color:var(--sell)}
-.wy{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;background:var(--card)}
-.wy summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700}
-.wy summary::-webkit-details-marker{display:none}
-.wy ul{margin:10px 0 0;padding-inline-start:18px;line-height:1.8}
-.wy .tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
-</style>
-  <h2>التداول التجريبي (Alpaca – فلوس وهمية)</h2>
-  <div class="sw"><button class="btn" id="tg">…</button><span class="nm" id="tgs"></span></div>
-  <div class="sw" style="margin-top:8px"><button class="btn" id="sc">…</button><span class="nm" id="scs"></span></div>
-  <div class="pa" id="pa"></div>
-  <table class="tb stack" id="pos"></table>
-  <h2 style="font-size:17px">Binance التجريبي (بيتكوين – فلوس وهمية)</h2>
-  <div class="pa" id="bn"></div>
-  <table class="tb stack" id="trd"></table>
+    <h2>دوّر على فرص أكثر</h2>
+    <p>كل ما راقب الايجنت أسهم أكثر، زادت فرصة إن واحد منها يعدّي خط الشراء.</p>
+    <div id="radar"></div>
+  </section>
 
-  <h2>ليش اختار الايجنت؟</h2>
-  <p class="nm" style="margin-top:-6px">كل تنبيه وصلك على الواتساب، مع أسباب اختياره وشو صار فيه.</p>
-  <div id="why"></div>
+  <!-- Account -->
+  <section class="tab hidden" id="t-acc">
+    <h2>حسابك التجريبي في الأسهم</h2>
+    <p>فلوس وهمية في Alpaca. ينفّذ بس اللي توافق عليه.</p>
+    <div id="pa"></div>
+    <h3>المراكز المفتوحة</h3>
+    <div class="list" id="pos"></div>
+    <h2>بيتكوين التجريبي</h2>
+    <p>فلوس وهمية في Binance.</p>
+    <div id="bn"></div>
+    <h2>آخر الصفقات</h2>
+    <div class="list" id="trd"></div>
+  </section>
 
-  <h2>اقتراحات متوافقة مع الشريعة</h2>
-  <p class="nm" style="margin-top:-6px">من أكثر الأسهم تداولاً اليوم، بعد الفحص الشرعي التقريبي (AAOIFI). تأكد من Musaffa أو Zoya قبل الشراء.</p>
-  <div class="sug" id="sug"></div>
+  <!-- Alerts -->
+  <section class="tab hidden" id="t-al">
+    <h2>التنبيهات اللي وصلتك</h2>
+    <p>اضغط على أي تنبيه وتشوف ليش اختاره الايجنت وشو صار فيه.</p>
+    <div class="list" id="why"></div>
+  </section>
 
-  <h2>قائمة المتابعة</h2>
-  <div class="wl">
-    <div id="wl" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-    <form id="af"><input id="as" maxlength="6" placeholder="رمز سهم مثل AAPL" dir="ltr" autocomplete="off"><button class="btn pri">إضافة</button></form>
-  </div>
-  <div id="wmsg" class="nm" role="status" style="margin-top:6px"></div>
-
-  <p class="foot" id="run"></p>
-  <p class="foot">هذه إشارات فنية آلية للتجربة، وليست نصيحة استثمارية. البيانات من بورصة IEX (جزء من حجم السوق). «خروج» تعني بيع سهم تملكه فقط، بدون بيع على المكشوف. القرار النهائي لك.</p>
+  <!-- Settings -->
+  <section class="tab hidden" id="t-set">
+    <h2>التشغيل</h2>
+    <div class="sw"><p>التداول التجريبي<small id="tgs">…</small></p><button class="toggle" id="tg" role="switch" aria-checked="false" aria-label="التداول التجريبي"></button></div>
+    <div class="sw"><p>صيد الأسهم الصاعدة<small id="scs">…</small></p><button class="toggle" id="sc" role="switch" aria-checked="false" aria-label="صيد الأسهم الصاعدة"></button></div>
+    <h2>أسهمك</h2>
+    <p>الأسهم اللي يحللها الايجنت كل 5 دقايق. اللي صادها الماسح تنشال بروحها بعد يوم.</p>
+    <div class="chips" id="wl"></div>
+    <form class="add" id="af"><input id="as" maxlength="6" placeholder="رمز سهم، مثل AAPL" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="رمز السهم"><button class="btn pri">أضف</button></form>
+    <div id="wmsg" class="wmsg" role="status"></div>
+    <h2>متوافقة مع الشريعة ونشطة اليوم</h2>
+    <p>من أكثر الأسهم تداولاً، بعد فحص شرعي تقريبي (AAOIFI). تأكد من Musaffa أو Zoya قبل الشراء الحقيقي.</p>
+    <div class="chips" id="sug"></div>
+    <div class="out"><button class="btn ghost" id="out">تسجيل الخروج</button></div>
+    <p class="foot">إشارات فنية آلية للتجربة، وليست نصيحة استثمارية. «قوة الشراء» درجة من 100 تجمع الاتجاه والزخم والأخبار ومزاج السوق، وليست احتمال ربح مضمون. «خروج» تعني بيع سهم تملكه، بدون بيع على المكشوف. القرار النهائي لك.</p>
+  </section>
 </main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<nav class="tabs" aria-label="أقسام"><div class="wrap" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="t-op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 6H4M20 12H9M20 18h-6"/></svg>الفرص</button>
+  <button role="tab" aria-selected="false" data-tab="t-acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>حسابي</button>
+  <button role="tab" aria-selected="false" data-tab="t-al"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span>التنبيهات <span class="badge hidden" id="pend"></span></span></button>
+  <button role="tab" aria-selected="false" data-tab="t-set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>الإعدادات</button>
+</div></nav>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const URL_ = "https://defoxmwsvnnuuxiznphe.supabase.co";
-const KEY_ = "sb_publishable_dUYQIZNOnWJ4XgVmRX7r9g_FNvIGa-Z";
-const sb = supabase.createClient(URL_, KEY_);
+const sb = supabase.createClient("https://defoxmwsvnnuuxiznphe.supabase.co", "sb_publishable_dUYQIZNOnWJ4XgVmRX7r9g_FNvIGa-Z");
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-const num = (v, d=2) => v == null ? "–" : Number(v).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:d});
-const ACT = {buy:["شراء","b-buy"], sell:["خروج","b-sell"], wait:["انتظار","b-wait"]};
-const SH = {compliant:"✅ متوافق مع الشريعة", non_compliant:"⛔ غير متوافق", review:"⚠️ يحتاج تأكد", unknown:"❔ غير مفحوص"};
-let timer = null;
+const num = (v, d=2) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:d});
+const usd = (v, d=0) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + "$" + num(Math.abs(v), d);
+const sgn = (v, d=1) => v == null || isNaN(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v), d);
+// Numbers from the database that end up inside style="" or arithmetic are forced to a safe range first.
+const lim = (v, lo, hi, dflt) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt; };
+const hm = t => new Date(t).toLocaleTimeString("ar-AE", {hour:"2-digit", minute:"2-digit"});
+const dhm = t => new Date(t).toLocaleString("ar-AE", {weekday:"short", hour:"2-digit", minute:"2-digit"});
+const pts = n => n === 1 ? "نقطة" : n === 2 ? "نقطتين" : n <= 10 ? `${n} نقاط` : `${n} نقطة`;
+const stk = (n, one, two, few) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} سهم`;
+const NAMES = {"BTC/USD":"بيتكوين", NVDA:"إنفيديا", ANT:"أنثروبيك", INTC:"إنتل", SNDK:"سانديسك", SPCX:"سبيس إكس"};
+const SH = {compliant:"متوافق مع الشريعة", non_compliant:"غير متوافق مع الشريعة", review:"يحتاج تأكد شرعي", unknown:"ما انفحص شرعياً"};
+const PRO = /صاعد|فوق|إيجابي|الصعود|بيعي|يتزايد$/;
+const NEAR = 15;   // points under the buy line that still count as "close"
+let timer = null, open = new Set(), openWhy = new Set(), buyMin = 70, toastT = null;
+const S = { wl:null, bySym:{}, ctx:null, run:null, settings:null, pos:[], drawn:false };
 
-function msg(t){ $("msg").textContent = t; }
-
-async function boot(){
-  const { data:{ session } } = await sb.auth.getSession();
-  show(!!session);
-  sb.auth.onAuthStateChange((_e, s) => show(!!s));
-}
+/* ---------- auth ---------- */
+const msg = t => $("msg").textContent = t;
 let recovering = /type=recovery/.test(location.hash);
 function show(on){
   if (recovering) return;
@@ -197,188 +329,323 @@ function show(on){
   clearInterval(timer);
   if (on) { load(); timer = setInterval(load, 60000); }
 }
-
+(async () => { const { data:{ session } } = await sb.auth.getSession(); show(!!session); })();
+sb.auth.onAuthStateChange((ev, s) => {
+  if (ev === "PASSWORD_RECOVERY" || (recovering && ev === "SIGNED_IN")) {
+    recovering = true; $("login").classList.remove("hidden"); $("app").classList.add("hidden");
+    $("lf").classList.add("hidden"); $("np").classList.remove("hidden"); msg("اكتب كلمة مرور جديدة."); return;
+  }
+  show(!!s);
+});
 $("lf").addEventListener("submit", async e => {
   e.preventDefault(); msg("جاري الدخول…");
   const { error } = await sb.auth.signInWithPassword({ email:$("em").value.trim(), password:$("pw").value });
-  msg(error ? "تعذّر الدخول: تأكد من الإيميل وكلمة المرور، ومن تفعيل الحساب من رسالة الإيميل." : "");
+  msg(error ? "ما قدرت أدخلك. تأكد من الإيميل وكلمة المرور، أو اضغط «نسيت كلمة المرور»." : "");
 });
-$("su").addEventListener("click", async () => {
-  const email = $("em").value.trim(), password = $("pw").value;
-  if (!email || password.length < 10) { msg("اكتب الإيميل وكلمة مرور لا تقل عن 10 أحرف."); return; }
-  msg("جاري الإنشاء…");
-  const { error } = await sb.auth.signUp({ email, password, options:{ emailRedirectTo: location.origin } });
-  msg(error ? "تعذّر الإنشاء: " + error.message : "وصلتك رسالة على الإيميل. اضغط رابط التفعيل، ثم ارجع هنا وسجّل الدخول.");
-});
-$("out").addEventListener("click", () => sb.auth.signOut());
 $("fp").addEventListener("click", async () => {
   const email = $("em").value.trim();
-  if (!email) { msg("اكتب إيميلك فوق أول، وبعدها اضغط «نسيت كلمة المرور»."); return; }
+  if (!email) { msg("اكتب إيميلك فوق، وبعدها اضغط «نسيت كلمة المرور»."); return; }
   msg("جاري الإرسال…");
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-  msg(error ? "تعذّر الإرسال، جرّب بعد دقيقة." : "إذا الإيميل مسجّل، بيوصلك رابط لتغيير كلمة المرور. افتحه من نفس الجهاز.");
-});
-sb.auth.onAuthStateChange((ev) => {
-  if (ev === "PASSWORD_RECOVERY" || (recovering && ev === "SIGNED_IN")) { recovering = true; $("login").classList.remove("hidden"); $("app").classList.add("hidden"); $("lf").classList.add("hidden"); $("np").classList.remove("hidden"); msg("اكتب كلمة مرور جديدة."); }
+  msg(error ? "ما انرسل الرابط. جرّب بعد دقيقة." : "إذا الإيميل مسجّل، بيوصلك رابط تغيير كلمة المرور. افتحه من نفس الجهاز.");
 });
 $("np").addEventListener("submit", async e => {
   e.preventDefault();
   const pw = $("pw2").value;
   if (pw.length < 10) { msg("كلمة المرور لازم تكون 10 أحرف أو أكثر."); return; }
   const { error } = await sb.auth.updateUser({ password: pw });
-  if (error) { msg("تعذّر الحفظ. اطلب رابط جديد."); return; }
+  if (error) { msg("ما انحفظت. اطلب رابط جديد."); return; }
   $("np").classList.add("hidden"); $("lf").classList.remove("hidden");
   recovering = false; history.replaceState(null, "", location.pathname);
-  msg("تم تغيير كلمة المرور ✅"); show(true);
+  msg("تغيّرت كلمة المرور ✅"); show(true);
 });
+$("out").addEventListener("click", () => sb.auth.signOut());
 
-function spark(vals){
-  if (vals.length < 2) return "";
-  const W = 300, H = 46, n = vals.length;
-  const pts = vals.map((v,i) => `${(W - i*(W/(n-1))).toFixed(1)},${(H - 4 - v/100*(H-8)).toFixed(1)}`).join(" ");
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="تاريخ الدرجة">
-    <line x1="0" x2="${W}" y1="${H-4-0.65*(H-8)}" y2="${H-4-0.65*(H-8)}" stroke="var(--buy)" stroke-dasharray="3 4" opacity=".6"/>
-    <line x1="0" x2="${W}" y1="${H-4-0.35*(H-8)}" y2="${H-4-0.35*(H-8)}" stroke="var(--sell)" stroke-dasharray="3 4" opacity=".6"/>
-    <polyline points="${pts}" fill="none" stroke="var(--sky)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+/* ---------- tabs ---------- */
+function goTab(id){
+  document.querySelectorAll("nav.tabs [data-tab]").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === id));
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("hidden", s.id !== id));
+  scrollTo({ top: 0 });
+}
+document.querySelectorAll("nav.tabs [data-tab]").forEach(b => b.addEventListener("click", () => goTab(b.dataset.tab)));
+function toast(t){
+  const el = $("toast"); el.textContent = t; el.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 3500);
 }
 
+/* ---------- helpers ---------- */
+const sc = s => Math.round(lim(s?.score, 0, 100, 0));
+function zone(s){ return s.action === "sell" ? "exit" : sc(s) >= buyMin ? "ready" : sc(s) >= buyMin - NEAR ? "near" : "far"; }
+// Points gained or lost against the reading from about half an hour earlier. null = not enough history.
+function trend(h){
+  if (h.length < 2) return null;
+  const t0 = Date.parse(h[0].created_at);
+  const past = h.find(x => t0 - Date.parse(x.created_at) >= 25 * 60000);
+  if (!past || t0 - Date.parse(past.created_at) > 90 * 60000) return null;
+  const d = sc(h[0]) - sc(past);
+  return Math.abs(d) >= 2 ? d : 0;
+}
+function spark(h){
+  const vals = h.map(sc);
+  if (vals.length < 3) return "";
+  const W = 300, H = 60, n = vals.length;
+  const lo = Math.max(0, Math.min(...vals, buyMin) - 8), hi = Math.min(100, Math.max(...vals, buyMin) + 8);
+  const y = v => (H - 4 - (v - lo) / (hi - lo) * (H - 8)).toFixed(1);
+  const pts = vals.map((v, i) => `${(W - i * (W / (n - 1))).toFixed(1)},${y(v)}`).join(" ");
+  const mins = Math.round((Date.parse(h[0].created_at) - Date.parse(h[n - 1].created_at)) / 60000);
+  const span = !Number.isFinite(mins) ? "" : mins >= 90 ? `آخر ${Math.round(mins / 60)} ساعات` : `آخر ${mins} دقيقة`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="قوة الشراء خلال ${span}">
+    <line x1="0" x2="${W}" y1="${y(buyMin)}" y2="${y(buyMin)}" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    <polyline points="${pts}" fill="none" stroke="var(--sky)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+    <p class="cap">قوة الشراء خلال ${span}، والأحدث على اليمين. الخط المتقطع خط الشراء، وأعلى شي وصله <span class="ltr">${Math.max(...vals)}</span>.</p>`;
+}
+
+/* ---------- data ---------- */
 async function load(){
+  const acc = loadAccount();
   const [wl, sg, ctx, run] = await Promise.all([
-    sb.from("watchlist").select("symbol,name_ar,asset_type,active").order("created_at"),
-    sb.from("signals").select("symbol,created_at,price,score,action,entry,stop,target,reasons,indicators").order("id",{ascending:false}).limit(400),
+    sb.from("watchlist").select("symbol,name_ar,asset_type,active,source").order("created_at"),
+    sb.from("signals").select("symbol,created_at,price,score,action,entry,stop,target,reasons,indicators").order("id",{ascending:false}).limit(900),
     sb.from("market_context").select("created_at,risk_score,details").order("id",{ascending:false}).limit(1),
-    sb.from("run_log").select("created_at,ok,message").order("id",{ascending:false}).limit(1)
+    sb.from("run_log").select("created_at,ok").order("id",{ascending:false}).limit(1)
   ]);
-  loadPaper();
-  if (wl.error || sg.error) { $("cards").innerHTML = `<div class="card">لا توجد صلاحية لعرض البيانات لهذا الحساب.</div>`; return; }
-
-  const c = ctx.data?.[0];
-  if (c) {
-    const open = !!c.details?.market_open;
-    $("mdot").classList.toggle("on", open);
-    $("mtxt").textContent = open ? "السوق الأمريكي مفتوح" : "السوق الأمريكي مسكّر";
-    $("risk").innerHTML = `${esc(c.risk_score)}<small>حالة السوق العالمي من 100</small>`;
-    $("notes").innerHTML = (c.details?.notes ?? []).map(n => `<span class="chip">${esc(n)}</span>`).join("");
-    const list = c.details?.suggestions ?? [];
-    $("sug").innerHTML = list.length ? list.map(s => `<div class="sg"><b>${esc(s.symbol)}</b><small>${esc(s.industry ?? "")}</small><button class="btn" data-add="${esc(s.symbol)}">متابعة</button></div>`).join("") : `<span class="nm">لا توجد اقتراحات متوافقة الآن.</span>`;
-  }
-
+  await acc;
+  if (wl.error || sg.error) { $("ladder").innerHTML = `<p class="empty">هذا الحساب ما عنده صلاحية يشوف البيانات.</p>`; return; }
   const bySym = {};
   for (const s of sg.data) (bySym[s.symbol] ??= []).push(s);
-  const active = wl.data.filter(w => w.active);
-  $("cards").innerHTML = active.map(w => {
-    const h = bySym[w.symbol] ?? [], s = h[0];
-    if (!s) return `<div class="card"><div class="ch"><span class="sym">${esc(w.symbol)}</span></div><p class="nm">بانتظار أول تحليل (خلال 5 دقائق).</p></div>`;
-    const [lbl, cls] = ACT[s.action] ?? ACT.wait;
-    const ind = s.indicators ?? {};
-    const lv = s.action === "buy" ? `<div class="lv"><div>دخول<b>${num(s.entry)}</b></div><div>وقف خسارة<b>${num(s.stop)}</b></div><div>هدف<b>${num(s.target)}</b></div></div>` : "";
-    const news = (ind.news ?? []).slice(0,2).map(n => `<div>• ${esc(n)}</div>`).join("");
-    const t = new Date(s.created_at).toLocaleTimeString("ar-AE", {hour:"2-digit", minute:"2-digit"});
-    return `<article class="card">
-      <div class="ch"><div><span class="sym">${esc(w.symbol)}</span> <span class="nm">${esc(w.name_ar ?? "")}</span></div><span class="px">$${num(s.price)}</span></div>
-      <div class="dec"><div class="score">${esc(s.score)}</div><div style="flex:1"><span class="badge ${cls}">${lbl}</span>
-        <div class="meter"><i style="right:calc(${100 - s.score}% - 2px)"></i></div><div class="nm" style="font-size:12px;display:flex;justify-content:space-between"><span>شراء ≥${esc(s.indicators?.buy_min ?? 70)}</span><span>خروج ≤35</span></div></div></div>
-      ${lv}
-      <ul class="rs">${(s.reasons ?? []).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
-      <div class="sh">${esc(SH[ind.sharia] ?? SH.unknown)}${ind.sharia_note ? " · " + esc(ind.sharia_note) : ""}</div>
-      ${spark(h.slice(0,60).map(x => x.score))}
-      ${news ? `<div class="news">${news}</div>` : ""}
-      <div class="ts">آخر تحديث ${esc(t)} · RSI ${esc(ind.rsi ?? "–")}</div>
-    </article>`;
-  }).join("") || `<div class="card">قائمة المتابعة فاضية.</div>`;
-
-  $("wl").innerHTML = wl.data.map(w => `<span class="tag">${esc(w.symbol)}<button class="btn" data-del="${esc(w.symbol)}" aria-label="حذف ${esc(w.symbol)}">×</button></span>`).join("");
-
-  const r = run.data?.[0];
-  if (r) $("run").textContent = `آخر تشغيل للايجنت: ${new Date(r.created_at).toLocaleString("ar-AE")} — ${r.ok ? "ناجح" : "فيه ملاحظة: " + r.message}`;
+  S.wl = wl.data; S.bySym = bySym; S.ctx = ctx.data?.[0] ?? null; S.run = run.data?.[0] ?? null;
+  renderOps();
 }
 
+/* ---------- opportunities ---------- */
+function renderOps(){
+  if (!S.wl) return;
+  const c = S.ctx, d = c?.details ?? {}, mOpen = !!d.market_open;
+  buyMin = Math.round(lim(S.settings?.buy_min ?? Object.values(S.bySym)[0]?.[0]?.indicators?.buy_min, 1, 100, buyMin));
+  const held = new Set(S.pos.map(p => p.symbol));
 
-async function loadWhy(pos){
-  const { data, error } = await sb.from("approvals").select("id,created_at,symbol,action,price,stop,target,status,why").neq("symbol","TEST").order("id",{ascending:false}).limit(15);
-  if (error) return;
-  const ST = { pending:"⏳ ينتظر ردك", approved:"✅ وافقت", executed:"✅ تنفّذ", rejected:"❌ رفضت", expired:"⌛ انتهت المهلة", send_failed:"⚠️ ما وصل" };
-  const held = new Map((pos ?? []).map(p => [p.symbol, p]));
-  $("why").innerHTML = (data ?? []).length ? data.map(a => {
-    const w = a.why ?? {}, p = held.get(a.symbol);
-    const src = w.source === "scanner" ? `صاده ماسح الأسهم الصاعدة${w.change != null ? ` (طالع ${num(w.change,1)}% اليوم)` : ""}` : "من قائمة متابعتك";
-    const items = [src, w.score != null ? `التقييم ${esc(w.score)}/100 (${a.action==="buy"?`الشراء من ${w.buy_min ?? 65}`:"الخروج من 35 وتحت"})` : null,
-      ...(w.reasons ?? []).map(String), w.sharia ? `الشريعة: ${w.sharia}` : null,
-      w.rr ? `الربح المتوقع ${num(w.rr,1)} ضعف الخسارة المحتملة` : null,
-      w.rsi != null ? `RSI ${esc(w.rsi)} · حجم التداول ${num(w.vol,1)}× المعدل` : null].filter(Boolean);
-    const news = (w.news ?? []).slice(0,2);
-    const res = p ? ` · مفتوح الحين <b class="${p.pl_pct>=0?"up":"dn"}">${esc(p.pl_pct)}%</b>` : "";
-    return `<details class="wy"><summary><span>${a.action==="buy"?"🟢 شراء":"🔴 خروج"} ${esc(a.symbol)} · ${num(a.price)}$</span><span class="tag">${ST[a.status] ?? esc(a.status)}</span></summary>
-      <div class="nm">${esc(new Date(a.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}${a.stop?` · وقف ${num(a.stop)} · هدف ${num(a.target)}`:""}${res}</div>
-      <ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-      ${news.length ? `<div class="nm" style="margin-top:6px">أخبار: ${news.map(esc).join(" · ")}</div>` : ""}</details>`;
-  }).join("") : `<p class="nm">ما وصلك أي تنبيه للحين.</p>`;
-}
-async function loadPaper(){
-  const [a, t, c] = await Promise.all([
-    sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
-    sb.from("trades").select("created_at,venue,symbol,side,qty,notional,price,reason,status").order("id",{ascending:false}).limit(15),
-    sb.from("trading_settings").select("enabled,max_pos_pct,daily_loss_pct,scanner_enabled,scanner_max").eq("id",1).maybeSingle()
-  ]);
-  const bq = await sb.from("binance_test_account").select("*").eq("id",1).maybeSingle();
-  const bz = bq.data;
-  if (bz) {
-    const c2 = v => v >= 0 ? "up" : "dn";
-    $("bn").innerHTML = `<div>رصيد USDT<b>${num(bz.usdt,0)}</b></div><div>مركز الايجنت BTC<b>${esc(bz.bot_qty)}</b></div><div>ربح/خسارة كلي<b class="${c2(bz.total_pl)}">${num(bz.total_pl)} $</b></div>` + (bz.halted ? `<div style="grid-column:1/-1;color:var(--sell)">⛔ وصل حد الخسارة اليومي</div>` : "");
+  $("mdot").classList.toggle("on", mOpen);
+  $("mtxt").textContent = mOpen ? "السوق مفتوح" : "السوق مسكّر";
+  let mood = "";
+  if (c) {
+    const r = Math.round(lim(c.risk_score, 0, 100, 0));
+    mood = r >= 60 ? "إيجابي" : r >= 40 ? "متردد" : "سلبي";
+    $("moodnum").innerHTML = `${mood}، <span class="ltr">${r}</span> من 100`;
+    $("moodbar").style.cssText = `width:${r}%;background:${r >= 60 ? "var(--mint)" : r >= 40 ? "var(--gold)" : "var(--coral)"}`;
+    $("notes").textContent = (d.notes ?? []).map(n => String(n).replace(/[.。]\s*$/, "")).join("، ");
   }
+  const r = S.run, fresh = $("run");
+  if (r) {
+    const late = Math.round((Date.now() - Date.parse(r.created_at)) / 60000);
+    fresh.classList.toggle("late", late > 20 || r.ok === false);
+    fresh.textContent = late > 20 ? `الايجنت متأخر. آخر تحليل كان قبل ${late >= 120 ? `${Math.round(late / 60)} ساعة` : `${late} دقيقة`}، فالأرقام قديمة.`
+      : r.ok === false ? `آخر تحليل ${hm(r.created_at)} ما كمل. بيعيد المحاولة بعد 5 دقايق.`
+      : `آخر تحليل ${hm(r.created_at)}، ويتحدث كل 5 دقايق.`;
+  }
+
+  const rows = S.wl.filter(w => w.active).map(w => { const h = S.bySym[w.symbol] ?? []; return { w, h, s: h[0], t: trend(h) }; })
+    .sort((a, b) => (b.s ? sc(b.s) : -1) - (a.s ? sc(a.s) : -1));
+  const inZone = z => rows.filter(x => x.s && zone(x.s) === z);
+  const ready = inZone("ready"), near = inZone("near"), rest = rows.filter(x => !ready.includes(x) && !near.includes(x));
+  const top = rows.find(x => x.s && x.s.action !== "sell");
+  const tk = x => `<span class="tk ltr">${esc(x.w.symbol)}</span>`;
+  const moving = x => x.t >= 3 ? " وقاعد يطلع" : x.t <= -3 ? " وقاعد ينزل" : "";
+
+  // verdict: one or two sentences that answer "should I be buying now?"
+  let v;
+  if (ready.length) {
+    v = `${stk(ready.length, "سهم واحد جاهز", "سهمين جاهزين", "أسهم جاهزة")} للشراء الحين${mOpen ? "" : "، وبيوصلك تنبيه أول ما يفتح السوق"}.`;
+    if (near.length) v += ` و${stk(near.length, "سهم واحد قريب", "سهمين قريبين", "أسهم قريبة")} من الخط.`;
+  } else if (top) {
+    const g = pts(Math.max(1, buyMin - sc(top.s)));
+    v = near.length ? `ما في سهم جاهز الحين، بس ${stk(near.length, "سهم واحد قريب", "سهمين قريبين", "أسهم قريبة")}. الأقرب ${tk(top)}، ناقصه ${g}${moving(top)}.`
+      : `ما في سهم قريب من الشراء الحين. الأقرب ${tk(top)}، ناقصه ${g}${moving(top)}.`;
+  } else v = rows.length ? "بانتظار أول تحليل." : "ما في أسهم يراقبها الايجنت.";
+  $("verdict").innerHTML = v;
+
+  let i = 0;
+  const rung = ({ w, h, s, t }) => {
+    const id = w.symbol, z = s ? zone(s) : "far", v = s ? sc(s) : 0, isOpen = open.has(id);
+    const nm = w.name_ar || NAMES[id] || "";
+    const state = !s ? "بانتظار أول تحليل" : z === "exit" ? "إشارة خروج"
+      : z === "ready" ? (s.action === "buy" ? "إشارة شراء" : !mOpen && w.asset_type !== "crypto" ? "فوق الخط، ينتظر فتح السوق" : "فوق الخط، بدون إشارة للحين")
+      : `ناقصه ${pts(buyMin - v)}`;
+    const l2 = [w.source === "scanner" ? "صاده الماسح" : "", held.has(id) ? "عندك" : "", state].filter(Boolean).join("، ");
+    const tr = !t ? "" : `<span class="tr ${t > 0 ? "up" : "dn"}" role="img" aria-label="${t > 0 ? "طلع" : "نزل"} ${pts(Math.abs(t))} في آخر نص ساعة">${t > 0 ? "▲" : "▼"} ${Math.abs(t)}</span>`;
+    const head = `<button aria-expanded="${isOpen}" data-open="${esc(id)}">
+      <span class="fill" style="width:${v}%;--i:${i++}"></span>
+      <span class="who"><span class="l1"><b>${esc(id)}</b><span class="nm">${esc(nm)}</span></span><span class="l2">${esc(l2)}</span></span>
+      <span class="sc"><b>${s ? v : "–"}</b>${tr}</span></button>`;
+    if (!isOpen) return `<div class="rung ${z}">${head}</div>`;
+    if (!s) return `<div class="rung ${z}">${head}<div class="more"><p class="empty">بيظهر تحليله خلال 5 دقايق.</p></div></div>`;
+
+    const ind = s.indicators ?? {}, rs = (s.reasons ?? []).map(String).filter(x => !/^⚠️ شرعياً|مسكّر/.test(x));
+    const pro = rs.filter(x => PRO.test(x)), con = rs.filter(x => !PRO.test(x));
+    const pill = s.action === "buy" ? `<span class="pill buy">شراء</span>` : s.action === "sell" ? `<span class="pill sell">خروج</span>` : `<span class="pill wait">انتظار</span>`;
+    const gap = z === "exit" ? "لو عندك السهم، الايجنت يقترح تبيعه" : v > buyMin ? `فوق خط الشراء بـ${pts(v - buyMin)}` : v === buyMin ? "على خط الشراء بالضبط" : `ناقصه ${pts(buyMin - v)} عن خط الشراء`;
+    const moved = t == null ? "" : t === 0 ? "القوة ثابتة تقريباً من نص ساعة." : `${t > 0 ? "طلع" : "نزل"} ${pts(Math.abs(t))} في آخر نص ساعة.`;
+    let lv = "";
+    if (s.action === "buy") {
+      const en = Number(s.entry), risk = (en - Number(s.stop)) / en * 100, gain = (Number(s.target) - en) / en * 100;
+      lv = `<div class="lv"><div>الدخول<b>${num(s.entry)}</b></div><div class="stop">وقف الخسارة<b>${num(s.stop)}</b></div><div class="tgt">الهدف<b>${num(s.target)}</b></div></div>`
+        + (risk > 0 && gain > 0 ? `<p class="say">تخاطر بـ<span class="ltr">${num(risk,1)}%</span> عشان ربح متوقع <span class="ltr">${num(gain,1)}%</span>.</p>` : "");
+    }
+    const ul = (a, title, cls) => `<div><h3 class="${cls}">${title}</h3>${a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="none">ولا شي</p>`}</div>`;
+    const news = (ind.news ?? []).slice(0, 2).map(n => `<div>${esc(n)}</div>`).join("");
+    const shk = Object.hasOwn(SH, ind.sharia) ? ind.sharia : "unknown";
+    return `<div class="rung ${z}">${head}<div class="more">
+      <div class="decide">${pill}<span class="gap">${gap}</span></div>
+      <p class="say">السعر <span class="ltr">$${num(s.price)}</span>. ${moved}</p>
+      ${lv}
+      <div class="cols">${ul(pro, "معه", "pro")}${ul(con, "ضده", "con")}</div>
+      <div class="sh ${shk}"><i></i><span>${SH[shk]}${ind.sharia_note ? `، ${esc(ind.sharia_note)}` : ""}</span></div>
+      ${spark(h.slice(0, 72))}
+      ${news ? `<div class="news">${news}</div>` : ""}
+      <p class="cap">آخر تحديث ${esc(hm(s.created_at))}، RSI <span class="ltr">${esc(ind.rsi ?? "–")}</span></p>
+    </div></div>`;
+  };
+  const group = (title, cls, list) => list.length ? `<div class="zone-h ${cls}"><span><i></i>${title}</span></div>` + list.map(rung).join("") : "";
+  const focused = document.activeElement?.dataset?.open;
+  const lad = $("ladder");
+  lad.style.setProperty("--bm", buyMin);
+  lad.classList.toggle("intro", !S.drawn && rows.length > 0);
+  if (rows.length) S.drawn = true;
+  lad.innerHTML = rows.length
+    ? `<div class="axis"><span>قوة الشراء</span><span class="flag">خط الشراء <span class="ltr">${buyMin}</span></span></div>`
+      + group("جاهز للشراء", "ready", ready) + group("قريب من الشراء", "near", near) + group("بعيد عن الشراء", "far", rest)
+    : `<p class="empty">ما في أسهم. أضف أسهم من الإعدادات أو من الاقتراحات تحت.</p>`;
+  if (focused) [...lad.querySelectorAll("[data-open]")].find(b => b.dataset.open === focused)?.focus({ preventScroll: true });
+
+  renderRadar();
+}
+
+/* scanner state, today's risers and Sharia-screened suggestions: the ways to widen the net */
+function renderRadar(){
+  const st = S.settings, d = S.ctx?.details ?? {}, have = new Set(S.wl.map(w => w.symbol));
+  const chip = (w, btn) => `<span class="chip"><b>${esc(w.symbol)}</b>${btn}</span>`;
+  const man = S.wl.filter(w => w.source !== "scanner"), scn = S.wl.filter(w => w.source === "scanner");
+  const del = w => chip(w, `<button data-del="${esc(w.symbol)}" aria-label="احذف ${esc(w.symbol)}">×</button>`);
+  $("wl").innerHTML = man.map(del).join("") + (scn.length ? `<span class="lbl">صادها الماسح</span>` + scn.map(del).join("") : "");
+
+  const sugs = (d.suggestions ?? []).filter(s => s?.symbol && !have.has(s.symbol));
+  const sugHtml = sugs.map(s => chip(s, `<button data-add="${esc(s.symbol)}" aria-label="راقب ${esc(s.symbol)}">راقبه</button>`)).join("");
+  $("sug").innerHTML = sugHtml || `<p class="empty">ما في اقتراحات جديدة الحين.</p>`;
+
+  let h = "";
+  if (st) {
+    const max = Math.round(lim(st.scanner_max, 0, 99, 10)), n = scn.filter(w => w.active).length;
+    h += st.scanner_enabled
+      ? `<p class="scan"><span>الماسح شغّال ويدوّر على أسهم متوافقة وطالعة. معه الحين <span class="ltr">${n}</span> من <span class="ltr">${max}</span>.</span></p>`
+      : `<p class="scan"><span>الماسح موقف، فالايجنت يحلل أسهمك بس.</span><button class="btn pri sm" data-scan-on>شغّل الماسح</button></p>`;
+  }
+  const rising = (d.rising ?? []).filter(x => x?.symbol).slice(0, 8);
+  if (rising.length) h += `<h3>طالعة اليوم</h3><div>` + rising.map(x => `<div class="rise"><b>${esc(x.symbol)}</b>
+      <span class="ch"><span class="ltr pct">${sgn(Number(x.change))}%</span> اليوم، السعر <span class="ltr">$${num(x.price)}</span></span>
+      ${have.has(x.symbol) ? `<span class="in">يراقبه</span>` : `<button class="btn sm" data-add="${esc(x.symbol)}" aria-label="راقب ${esc(x.symbol)}">راقبه</button>`}</div>`).join("") + `</div>`;
+  if (sugHtml) h += `<h3>متوافقة مع الشريعة ونشطة اليوم</h3><p class="cap">فحص شرعي تقريبي. تأكد قبل أي شراء حقيقي.</p><div class="chips mt">${sugHtml}</div>`;
+  $("radar").innerHTML = h || `<p class="empty">ما في اقتراحات الحين.</p>`;
+}
+
+/* ---------- account ---------- */
+async function loadAccount(){
+  const [a, t, c, b] = await Promise.all([
+    sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
+    sb.from("trades").select("created_at,venue,symbol,side,qty,price,reason,status").order("id",{ascending:false}).limit(15),
+    sb.from("trading_settings").select("enabled,scanner_enabled,scanner_max,buy_min,max_pos_pct,daily_loss_pct").eq("id",1).maybeSingle(),
+    sb.from("binance_test_account").select("*").eq("id",1).maybeSingle()
+  ]);
   const st = c.data;
   if (st) {
-    $("tg").textContent = st.enabled ? "إيقاف التداول التجريبي" : "تشغيل التداول التجريبي";
-    $("tg").dataset.on = st.enabled ? "1" : "0";
-    $("tgs").textContent = (st.enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · حد الصفقة ${st.max_pos_pct}% · حد الخسارة اليومي ${st.daily_loss_pct}%`;
-    $("sc").textContent = st.scanner_enabled ? "إيقاف صيد الأسهم الصاعدة" : "تشغيل صيد الأسهم الصاعدة";
-    $("sc").dataset.on = st.scanner_enabled ? "1" : "0";
-    $("scs").textContent = (st.scanner_enabled ? "🟢 شغّال" : "⏸️ متوقف") + ` · لين ${st.scanner_max} أسهم متوافقة طالعة 3–30%`;
+    S.settings = st;
+    $("tg").setAttribute("aria-checked", !!st.enabled);
+    $("tgs").textContent = st.enabled ? `شغّال. كل صفقة ${st.max_pos_pct}% من الحساب، ويوقف لو الخسارة وصلت ${st.daily_loss_pct}% باليوم.` : "موقف. ما بيوصلك تنبيه ولا ينفّذ شي.";
+    $("sc").setAttribute("aria-checked", !!st.scanner_enabled);
+    $("scs").textContent = st.scanner_enabled ? `يدوّر على الأسهم المتوافقة الطالعة والنشطة، لين ${st.scanner_max} أسهم.` : "موقف. يحلل أسهمك بس.";
   }
+  const cls = v => v >= 0 ? "up" : "dn";
   const ac = a.data;
-  loadWhy(ac?.positions);
   if (ac) {
-    const pl = Number(ac.equity) - 100000, cls = v => v >= 0 ? "up" : "dn";
-    $("pa").innerHTML = `<div>قيمة الحساب<b>$${num(ac.equity,0)}</b></div><div>ربح/خسارة اليوم<b class="${cls(ac.day_pl_pct)}">${esc(ac.day_pl_pct)}%</b></div><div>منذ البداية<b class="${cls(pl)}">$${num(pl,0)}</b></div>` + (ac.halted ? `<div style="grid-column:1/-1;color:var(--sell)">⛔ وصل حد الخسارة اليومي، التداول متوقف لبقية اليوم</div>` : "");
-    const ps = ac.positions ?? [];
-    $("pos").innerHTML = ps.length ? `<thead><tr><th>مركز مفتوح</th><th>الكمية</th><th>الدخول</th><th>الحالي</th><th>الربح %</th></tr></thead><tbody>` + ps.map(p => `<tr><td>${esc(p.symbol)}</td><td class="n">${esc(p.qty)}</td><td class="n">${num(p.entry)}</td><td class="n">${num(p.price)}</td><td class="n ${cls(p.pl_pct)}">${esc(p.pl_pct)}%</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في مراكز مفتوحة الحين.</td></tr></tbody>`;
+    const pl = Number(ac.equity) - 100000, ps = Array.isArray(ac.positions) ? ac.positions : [];
+    S.pos = ps;
+    $("pa").innerHTML = `<div class="big">$${num(ac.equity,0)}</div>
+      <div class="facts"><span>اليوم <b class="ltr ${cls(ac.day_pl_pct)}">${sgn(Number(ac.day_pl_pct))}%</b></span><span>من البداية <b class="ltr ${cls(pl)}">${usd(pl)}</b></span></div>`
+      + (ac.halted ? `<p class="halt">وصل حد الخسارة اليومي، فوقف التداول لين بكرة.</p>` : "");
+    $("pos").innerHTML = ps.length ? ps.map(p => `<div class="li"><span><b>${esc(p.symbol)}</b>، ${esc(p.qty)} سهم</span><span class="r ${cls(p.pl_pct)}">${sgn(Number(p.pl_pct))}%</span><span class="sub">دخلت على <span class="ltr">$${num(p.entry)}</span>، والحين <span class="ltr">$${num(p.price)}</span></span></div>`).join("")
+      : `<p class="empty">ما عندك مراكز مفتوحة.</p>`;
+    loadWhy(ps);
   }
+  const bz = b.data;
+  if (bz) $("bn").innerHTML = `<div class="big">${num(bz.usdt,0)} <span class="unit">USDT</span></div>
+    <div class="facts"><span>بيتكوين <b class="ltr">${num(bz.bot_qty,5)}</b></span><span>من البداية <b class="ltr ${cls(bz.total_pl)}">${usd(Number(bz.total_pl))}</b></span></div>`;
   const tr = t.data ?? [];
-  $("trd").innerHTML = tr.length ? `<thead><tr><th>الوقت</th><th>المنصة</th><th>السهم</th><th>العملية</th><th>السعر</th><th>السبب</th></tr></thead><tbody>` + tr.map(x => `<tr><td>${esc(new Date(x.created_at).toLocaleString("ar-AE",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</td><td>${x.venue==="binance-test"?"Binance":"Alpaca"}</td><td>${esc(x.symbol)}</td><td>${x.side==="buy"?"شراء":"بيع"}${x.status==="error"?" ⚠️":""}</td><td class="n">${num(x.price)}</td><td>${esc(x.reason)}</td></tr>`).join("") + `</tbody>` : `<tbody><tr><td class="nm">ما في صفقات للحين. أول صفقة بتصير لما تطلع إشارة شراء لسهم متوافق.</td></tr></tbody>`;
+  $("trd").innerHTML = tr.length ? tr.map(x => `<div class="li"><span><b>${esc(x.symbol)}</b>، ${x.side==="buy"?"شراء":"بيع"}${x.status==="error"?`، <span class="dn">ما تنفّذت</span>`:""}</span><span class="r">$${num(x.price)}</span><span class="sub">${esc(dhm(x.created_at))}، ${x.venue==="binance-test"?"Binance":"Alpaca"}، ${esc(x.reason)}</span></div>`).join("")
+    : `<p class="empty">ما في صفقات للحين.</p>`;
 }
-$("tg").addEventListener("click", async () => {
-  const on = $("tg").dataset.on === "1";
-  const { error } = await sb.from("trading_settings").update({ enabled: !on, updated_at: new Date().toISOString() }).eq("id", 1);
-  $("tgs").textContent = error ? "تعذّر التغيير." : (on ? "⏸️ تم الإيقاف" : "🟢 تم التشغيل");
-  loadPaper();
-});
 
-$("sc").addEventListener("click", async () => {
-  const on = $("sc").dataset.on === "1";
-  const { error } = await sb.from("trading_settings").update({ scanner_enabled: !on, updated_at: new Date().toISOString() }).eq("id", 1);
-  $("scs").textContent = error ? "تعذّر التغيير." : (on ? "⏸️ تم الإيقاف" : "🟢 تم التشغيل");
-  loadPaper();
-});
+async function loadWhy(pos){
+  const { data, error } = await sb.from("approvals").select("id,created_at,symbol,action,price,stop,target,status,why").neq("symbol","TEST").order("id",{ascending:false}).limit(20);
+  if (error) return;
+  const ST = { pending:"ينتظر ردك", approved:"وافقت", executed:"تنفّذ", rejected:"رفضت", expired:"انتهت المهلة", send_failed:"ما وصل" };
+  const STC = { pending:"pending", approved:"done", executed:"done" };
+  const pend = (data ?? []).filter(a => a.status === "pending").length;
+  $("pend").textContent = pend; $("pend").classList.toggle("hidden", !pend);
+  const held = new Map((pos ?? []).map(p => [p.symbol, p]));
+  $("why").innerHTML = (data ?? []).length ? data.map(a => {
+    const w = a.why ?? {}, p = held.get(a.symbol), aid = String(a.id);
+    const src = w.source === "scanner" ? `صاده ماسح الأسهم الصاعدة${w.change != null ? ` (طالع ${num(w.change,1)}% اليوم)` : ""}` : "من أسهمك";
+    const items = [src, w.score != null ? `قوة الشراء ${w.score} من 100 (${a.action==="buy" ? `الشراء من ${w.buy_min ?? 65}` : "الخروج من 35 وتحت"})` : null,
+      ...(w.reasons ?? []).map(String), w.sharia ? `الشريعة: ${w.sharia}` : null,
+      w.rr ? `الربح المتوقع ${num(w.rr,1)} ضعف الخسارة المحتملة` : null].filter(Boolean);
+    const res = p ? `، مفتوح <span class="ltr ${p.pl_pct>=0?"up":"dn"}">${sgn(Number(p.pl_pct))}%</span>` : "";
+    return `<details class="wy" data-aid="${esc(aid)}"${openWhy.has(aid) ? " open" : ""}><summary><b>${a.action==="buy"?"شراء":"خروج"} <span class="ltr">${esc(a.symbol)}</span> على <span class="ltr">$${num(a.price)}</span></b><span class="st ${Object.hasOwn(STC, a.status) ? STC[a.status] : ""}">${Object.hasOwn(ST, a.status) ? ST[a.status] : esc(a.status)}</span>
+      <small>${esc(dhm(a.created_at))}${a.stop ? `، وقف <span class="ltr">${num(a.stop)}</span>، هدف <span class="ltr">${num(a.target)}</span>` : ""}${res}</small></summary>
+      <ul>${items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`;
+  }).join("") : `<p class="empty">ما وصلك أي تنبيه للحين.</p>`;
+}
+// <details> toggle does not bubble, so listen in the capture phase to keep opened alerts open across refreshes
+document.addEventListener("toggle", e => {
+  const id = e.target?.dataset?.aid;
+  if (id) e.target.open ? openWhy.add(id) : openWhy.delete(id);
+}, true);
 
+/* ---------- actions ---------- */
+async function setFlag(col, btn){
+  const on = btn.getAttribute("aria-checked") === "true";
+  btn.disabled = true;
+  const { error } = await sb.from("trading_settings").update({ [col]: !on, updated_at: new Date().toISOString() }).eq("id", 1);
+  btn.disabled = false;
+  if (error) { $(col === "enabled" ? "tgs" : "scs").textContent = "ما تغيّر. جرّب مرة ثانية."; toast("ما تغيّر. جرّب مرة ثانية."); return; }
+  await loadAccount(); renderOps();
+}
+$("tg").addEventListener("click", () => setFlag("enabled", $("tg")));
+$("sc").addEventListener("click", () => setFlag("scanner_enabled", $("sc")));
+
+const say = t => { $("wmsg").textContent = t; toast(t); };
 async function addSym(sym){
   sym = String(sym).trim().toUpperCase();
-  if (!/^[A-Z]{1,6}$/.test(sym)) { $("wmsg").textContent = "الرمز لازم يكون حروف إنجليزية فقط (1–6)."; return; }
-  const { error } = await sb.from("watchlist").upsert({ symbol: sym, asset_type: "stock", active: true });
-  $("wmsg").textContent = error ? "تعذّرت الإضافة." : `تمت إضافة ${sym}. بيظهر تحليله خلال 5 دقائق.`;
+  if (!/^[A-Z]{1,6}$/.test(sym)) { say("الرمز لازم يكون حروف إنجليزية من 1 إلى 6."); return; }
+  const { error } = await sb.from("watchlist").upsert({ symbol: sym, asset_type: "stock", active: true, source: "manual" });
+  say(error ? `ما انضاف ${sym}. جرّب مرة ثانية.` : `انضاف ${sym}. بيظهر تحليله خلال 5 دقايق.`);
   load();
 }
 $("af").addEventListener("submit", e => { e.preventDefault(); addSym($("as").value); $("as").value = ""; });
 document.addEventListener("click", async e => {
-  const a = e.target.closest("[data-add]"), d = e.target.closest("[data-del]");
+  const o = e.target.closest("[data-open]"), a = e.target.closest("[data-add]"), d = e.target.closest("[data-del]"), sn = e.target.closest("[data-scan-on]");
+  if (o) { const id = o.dataset.open; open.has(id) ? open.delete(id) : open.add(id); renderOps(); }
   if (a) addSym(a.dataset.add);
+  if (sn) { sn.disabled = true; if ($("sc").getAttribute("aria-checked") !== "true") await setFlag("scanner_enabled", $("sc")); if (S.settings?.scanner_enabled) toast("اشتغل الماسح. بيضيف الأسهم الطالعة بروحه."); }
   if (d) {
+    // first tap arms the button, second tap deletes: no accidental removals with a thumb
+    if (!d.dataset.armed) {
+      d.dataset.armed = "1"; d.textContent = "احذف؟";
+      setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.textContent = "×"; } }, 3000);
+      return;
+    }
     const { error } = await sb.from("watchlist").delete().eq("symbol", d.dataset.del);
-    $("wmsg").textContent = error ? "تعذّر الحذف." : `تم حذف ${d.dataset.del}.`;
+    say(error ? `ما انحذف ${d.dataset.del}.` : `انحذف ${d.dataset.del}.`);
     load();
   }
 });
-
-boot();
 }
 </script>
 </body>
