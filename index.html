@@ -665,14 +665,16 @@ async function loadAccount(){
   const [a, t, c, b] = await Promise.all([
     sb.from("paper_account").select("*").eq("id",1).maybeSingle(),
     sb.from("trades").select("created_at,venue,symbol,side,qty,price,reason,status").order("id",{ascending:false}).limit(15),
-    sb.from("trading_settings").select("enabled,scanner_enabled,scanner_max,buy_min,max_pos_pct,daily_loss_pct").eq("id",1).maybeSingle(),
+    sb.from("trading_settings").select("enabled,scanner_enabled,scanner_max,buy_min,max_pos_pct,daily_loss_pct,strategy,trade_usd,take_profit_usd,stop_loss_usd,max_hold_days").eq("id",1).maybeSingle(),
     sb.from("binance_test_account").select("*").eq("id",1).maybeSingle()
   ]);
   const st = c.data;
   if (st) {
     S.settings = st;
     $("tg").setAttribute("aria-checked", !!st.enabled);
-    $("tgs").textContent = st.enabled ? `شغّال. كل صفقة ${st.max_pos_pct}% من الحساب، ويوقف لو الخسارة وصلت ${st.daily_loss_pct}% باليوم.` : "موقف. ما بيوصلك تنبيه ولا ينفّذ شي.";
+    $("tgs").textContent = !st.enabled ? "موقف. ما بيوصلك تنبيه ولا ينفّذ شي."
+      : st.strategy === "swing" ? `شغّال بخطتك: صفقة ${num(st.trade_usd,0)}$، تبيع عند ربح ${num(st.take_profit_usd,0)}$، وتطلع عند خسارة ${num(st.stop_loss_usd,0)}$، ولين ${st.max_hold_days} أيام.`
+      : `شغّال. كل صفقة ${st.max_pos_pct}% من الحساب، ويوقف لو الخسارة وصلت ${st.daily_loss_pct}% باليوم.`;
     $("sc").setAttribute("aria-checked", !!st.scanner_enabled);
     $("scs").textContent = st.scanner_enabled ? `يدوّر على الأسهم المتوافقة الطالعة والنشطة، لين ${st.scanner_max} أسهم.` : "موقف. يحلل أسهمك بس.";
   }
