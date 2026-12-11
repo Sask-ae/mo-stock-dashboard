@@ -145,6 +145,21 @@ nav.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:
 .sh.compliant i{background:var(--mint)} .sh.non_compliant i{background:var(--coral)} .sh.review i{background:var(--gold)}
 .spark{width:100%;height:60px;display:block;margin-top:16px}
 .cap{margin:4px 0 0;font-size:12px;color:var(--mute)}
+.addbox{margin-top:12px;border:1px solid var(--rule);border-radius:14px;padding:0 14px}
+.addbox summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600;color:var(--gold);list-style:none}
+.addbox summary::-webkit-details-marker{display:none}
+.addbox[open]{padding-bottom:14px}
+.rform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end;margin-top:6px}
+.rform label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.rform .ck{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+.rform .ck input{width:20px;height:20px;min-height:0}
+.rform .btn{grid-column:1/-1}
+#bf{grid-template-columns:1fr}
+.steps{margin:8px 0;padding-inline-start:20px;font-size:14px;line-height:1.8}
+.say{grid-column:1/-1;font-size:13px;margin-top:2px}
+.say b{font-weight:700}
+.say.hold b{color:var(--gold)} .say.add b{color:var(--mint)} .say.exit b{color:var(--coral)} .say.na b{color:var(--mute)}
+.rdel{background:none;border:0;color:var(--mute);font-size:13px;cursor:pointer;padding:4px 0;min-height:32px}
 .news{margin-top:12px;font-size:13px;color:var(--mute);direction:ltr;text-align:left;line-height:1.55}
 .news div + div{margin-top:4px}
 
@@ -251,6 +266,36 @@ form.add input::placeholder{text-transform:none}
 
   <!-- Account -->
   <section class="tab hidden" id="t-acc">
+    <h2>محفظتك الحقيقية</h2>
+    <p>أسهمك في eToro وعملاتك في Binance، وشو يقول الايجنت عن كل واحد. هذي للعرض بس، الايجنت ما يتداول فيها.</p>
+    <div id="rtot"></div>
+    <div class="list" id="real"></div>
+    <details class="addbox" id="etbox"><summary>أضف سهم من eToro</summary>
+      <form class="rform" id="ef">
+        <label>الرمز<input id="e_sym" maxlength="6" dir="ltr" placeholder="NVDA" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+        <label>الكمية<input id="e_qty" inputmode="decimal" dir="ltr" placeholder="10" required></label>
+        <label>سعر الشراء<input id="e_avg" inputmode="decimal" dir="ltr" placeholder="120.50"></label>
+        <label class="ck"><input type="checkbox" id="e_cr"> عملة رقمية (مثل BTC)</label>
+        <button class="btn pri">احفظ</button>
+      </form>
+      <p class="cap">لو السهم موجود، الحفظ يحدّث الكمية والسعر.</p>
+    </details>
+    <details class="addbox" id="bnbox"><summary>اربط Binance (قراءة فقط)</summary>
+      <p class="cap" id="bnstat">…</p>
+      <ol class="steps">
+        <li>في Binance: الحساب ← إدارة API ← أنشئ API (System generated).</li>
+        <li>خلّ <b>Enable Reading</b> بس. لا تفعّل التداول ولا السحب.</li>
+        <li>انسخ المفتاح والسر وحطهم هنا. ينحفظون في خزنة مشفرة، وما يرجعون يطلعون في الصفحة.</li>
+      </ol>
+      <form class="rform" id="bf">
+        <label>API Key<input id="b_k" type="password" dir="ltr" autocomplete="off" spellcheck="false" required></label>
+        <label>Secret Key<input id="b_s" type="password" dir="ltr" autocomplete="off" spellcheck="false" required></label>
+        <button class="btn pri">اربط</button>
+      </form>
+      <p class="cap">لو المفتاح يقدر يتداول أو يسحب، الايجنت يرفضه وما يستخدمه.</p>
+      <button class="btn ghost hidden" id="b_off" type="button">افصل Binance</button>
+    </details>
+
     <h2>حسابك التجريبي في الأسهم</h2>
     <p>فلوس وهمية في Alpaca. ينفّذ بس اللي توافق عليه.</p>
     <div id="pa"></div>
@@ -317,7 +362,7 @@ const SH = {compliant:"متوافق مع الشريعة", non_compliant:"غير 
 const PRO = /صاعد|فوق|إيجابي|الصعود|بيعي|يتزايد$/;
 const NEAR = 15;   // points under the buy line that still count as "close"
 let timer = null, open = new Set(), openWhy = new Set(), buyMin = 70, toastT = null;
-const S = { wl:null, bySym:{}, ctx:null, run:null, settings:null, pos:[], drawn:false };
+const S = { wl:null, bySym:{}, ctx:null, run:null, settings:null, pos:[], drawn:false, real:[], realAcc:null, bnOn:false };
 
 /* ---------- auth ---------- */
 const msg = t => $("msg").textContent = t;
@@ -402,7 +447,7 @@ function spark(h){
 
 /* ---------- data ---------- */
 async function load(){
-  const acc = loadAccount();
+  const acc = loadAccount(), real = loadReal();
   const [wl, sg, ctx, run] = await Promise.all([
     sb.from("watchlist").select("symbol,name_ar,asset_type,active,source").order("created_at"),
     sb.from("signals").select("symbol,created_at,price,score,action,entry,stop,target,reasons,indicators").order("id",{ascending:false}).limit(900),
@@ -414,8 +459,77 @@ async function load(){
   const bySym = {};
   for (const s of sg.data) (bySym[s.symbol] ??= []).push(s);
   S.wl = wl.data; S.bySym = bySym; S.ctx = ctx.data?.[0] ?? null; S.run = run.data?.[0] ?? null;
-  renderOps();
+  await real;
+  renderOps(); renderReal();
 }
+
+/* ---------- real portfolio (view only) ---------- */
+async function loadReal(){
+  const [h, a, c] = await Promise.all([
+    sb.from("real_holdings").select("id,venue,symbol,asset_type,qty,avg_price,last_price,analysable,updated_at").order("venue").order("symbol"),
+    sb.from("real_account").select("status,total_usd,cash_usd,note,updated_at").eq("id",1).maybeSingle(),
+    sb.rpc("binance_ro_connected")
+  ]);
+  S.real = h.data ?? []; S.realAcc = a.data ?? null; S.bnOn = c.data === true;
+}
+function verdict(s){
+  if (!s) return ["na", "بانتظار أول تحليل", ""];
+  const sc = lim(s.score, 0, 100, 0);
+  const why = (s.reasons ?? []).filter(r => !/مسكّر|^⚠️/.test(r)).slice(0, 2).join("، ");
+  if (s.action === "sell" || sc <= 35) return ["exit", "فكّر تطلع منه", why];
+  if (sc >= buyMin) return ["add", "قوي، تقدر تزيد", why];
+  return ["hold", "احتفظ فيه وراقب", why];
+}
+function renderReal(){
+  const rows = S.real ?? [], cls = v => v >= 0 ? "up" : "dn";
+  let total = 0, cost = 0, costKnown = 0;
+  const html = rows.map(r => {
+    const s = (S.bySym[r.symbol] ?? [])[0];
+    const px = lim(s?.price ?? r.last_price, 0, 1e9, null), qty = lim(r.qty, 0, 1e12, 0), avg = r.avg_price == null ? null : lim(r.avg_price, 0, 1e9, null);
+    const val = px != null ? px * qty : null;
+    if (val != null) total += val;
+    const pl = px != null && avg ? (px - avg) / avg * 100 : null;
+    if (val != null && avg) { cost += avg * qty; costKnown += val; }
+    const [k, word, why] = r.analysable ? verdict(s) : ["na", "الايجنت ما يقدر يحللها", ""];
+    const del = r.venue === "etoro" ? `<button class="rdel" data-rdel="${esc(r.id)}">احذف</button>` : "";
+    return `<div class="li"><span><b>${esc(r.symbol)}</b>، ${num(qty, qty < 1 ? 5 : 2)}${r.asset_type === "crypto" ? "" : " سهم"} <span class="mute">(${r.venue === "etoro" ? "eToro" : "Binance"})</span></span>
+      <span class="r ${pl == null ? "" : cls(pl)}">${pl == null ? (val != null ? "$" + num(val, 0) : "–") : sgn(pl) + "%"}</span>
+      <span class="sub">${px != null ? `السعر الحين <span class="ltr">$${num(px)}</span>` : "ما عندي سعره"}${avg ? `، اشتريت على <span class="ltr">$${num(avg)}</span>` : ""}${val != null ? `، قيمته <span class="ltr">$${num(val, 0)}</span>` : ""}</span>
+      <span class="say ${k}">الايجنت يقول: <b>${word}</b>${s && r.analysable ? ` (قوة الشراء ${esc(lim(s.score,0,100,0))})` : ""}${why ? `. ${esc(why)}` : ""}</span>${del ? `<span class="sub">${del}</span>` : ""}</div>`;
+  }).join("");
+  $("real").innerHTML = html || `<p class="empty">ما في شي للحين. أضف أسهمك من eToro تحت، أو اربط Binance.</p>`;
+  const plAll = cost ? (costKnown - cost) : null, ra = S.realAcc;
+  $("rtot").innerHTML = rows.length || ra ? `<div class="big">$${num(total + (ra?.cash_usd ?? 0), 0)}</div>
+    <div class="facts">${plAll != null ? `<span>ربحك على اللي عرفت سعر شراه <b class="ltr ${cls(plAll)}">${usd(plAll)}</b></span>` : ""}${ra?.cash_usd ? `<span>كاش في Binance <b class="ltr">$${num(ra.cash_usd, 0)}</b></span>` : ""}</div>` : "";
+  const st = !S.bnOn ? "Binance مب مربوط." : ra?.status === "unsafe_key" ? "⛔ المفتاح يقدر يتداول أو يسحب، فرفضته. سوّ مفتاح جديد بالقراءة بس." : ra?.status === "ok" ? `مربوط بالقراءة بس. آخر تحديث ${esc(hm(ra.updated_at))}، ويتحدث كل ربع ساعة.` : "مربوط. بيظهر رصيدك خلال دقايق.";
+  $("bnstat").textContent = st;
+  $("b_off").classList.toggle("hidden", !S.bnOn);
+}
+const dec = v => { v = String(v ?? "").trim().replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g, "."); return v === "" ? null : Number(v); };
+$("ef").addEventListener("submit", async e => {
+  e.preventDefault();
+  const cr = $("e_cr").checked, raw = $("e_sym").value.trim().toUpperCase();
+  const sym = cr ? raw.replace(/\/?USD$/, "") + "/USD" : raw, qty = dec($("e_qty").value), avg = dec($("e_avg").value);
+  if (!/^[A-Z]{1,6}(\/USD)?$/.test(sym)) { toast("الرمز لازم يكون حروف إنجليزية من 1 إلى 6."); return; }
+  if (!(qty > 0 && qty < 1e12)) { toast("اكتب الكمية رقم أكبر من صفر."); return; }
+  if (avg != null && !(avg > 0 && avg < 1e9)) { toast("سعر الشراء لازم يكون رقم أكبر من صفر."); return; }
+  const { error } = await sb.from("real_holdings").upsert({ venue: "etoro", symbol: sym, asset_type: cr ? "crypto" : "stock", qty, avg_price: avg, updated_at: new Date().toISOString() }, { onConflict: "venue,symbol" });
+  toast(error ? "ما انحفظ. جرّب مرة ثانية." : `انحفظ ${sym}. الايجنت بيحلله خلال 5 دقايق.`);
+  if (!error) { $("ef").reset(); load(); }
+});
+$("bf").addEventListener("submit", async e => {
+  e.preventDefault();
+  const { error } = await sb.rpc("set_binance_ro_key", { k: $("b_k").value, s: $("b_s").value });
+  $("b_k").value = ""; $("b_s").value = "";
+  toast(error ? "ما انربط. تأكد إنك نسخت المفتاح والسر كاملين." : "انربط Binance. بيظهر رصيدك خلال دقايق.");
+  if (!error) setTimeout(load, 20000);
+  load();
+});
+$("b_off").addEventListener("click", async () => {
+  const { error } = await sb.rpc("set_binance_ro_key", { k: "", s: "" });
+  toast(error ? "ما انفصل. جرّب مرة ثانية." : "انفصل Binance وانمسح المفتاح.");
+  load();
+});
 
 /* ---------- opportunities ---------- */
 function renderOps(){
@@ -634,6 +748,13 @@ document.addEventListener("click", async e => {
   if (o) { const id = o.dataset.open; open.has(id) ? open.delete(id) : open.add(id); renderOps(); }
   if (a) addSym(a.dataset.add);
   if (sn) { sn.disabled = true; if ($("sc").getAttribute("aria-checked") !== "true") await setFlag("scanner_enabled", $("sc")); if (S.settings?.scanner_enabled) toast("اشتغل الماسح. بيضيف الأسهم الطالعة بروحه."); }
+  const rd = e.target.closest("[data-rdel]");
+  if (rd) {
+    if (!rd.dataset.armed) { rd.dataset.armed = "1"; rd.textContent = "متأكد؟ احذف"; setTimeout(() => { if (rd.isConnected) { delete rd.dataset.armed; rd.textContent = "احذف"; } }, 3000); return; }
+    const { error } = await sb.from("real_holdings").delete().eq("id", Number(rd.dataset.rdel)).eq("venue", "etoro");
+    toast(error ? "ما انحذف." : "انحذف من محفظتك.");
+    load();
+  }
   if (d) {
     // first tap arms the button, second tap deletes: no accidental removals with a thumb
     if (!d.dataset.armed) {
